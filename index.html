@@ -439,6 +439,7 @@ body.pvopen{overflow:hidden}
 <nav aria-label="Sections">
   <button type="button" data-tab="dispatch"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Dispatch</button>
   <button type="button" data-tab="patient"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Patient</button>
+  <button type="button" data-tab="rsi"><svg viewBox="0 0 24 24"><path d="M7 4h10M12 4v7"/><path d="M8 11h8l-1 9H9z"/></svg>RSI</button>
   <button type="button" data-tab="protocols"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M9 10h6M9 14h6"/></svg>Protocols</button>
   <button type="button" data-tab="meds"><svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="6" rx="3"/><path d="M12 9v6"/></svg>Meds</button>
   <button type="button" data-tab="drips"><svg viewBox="0 0 24 24"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/></svg>Drips</button>
@@ -451,7 +452,7 @@ body.pvopen{overflow:hidden}
 
 "use strict";
 var DATA = JSON.parse(document.getElementById("data").textContent);
-var BUILD = "2026-11-28 r38";
+var BUILD = "2026-11-28 r39";
 var G1 = "⟦", G2 = "⟧";
 var $ = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
@@ -1214,20 +1215,39 @@ function ettRows(){
   return { rows:rows, calc:calc };
 }
 
+/* Which pediatric system the crew is working from. Broselow is length and a
+   colour; Handtevy is age. The app cannot print Handtevy's weight table - it
+   is theirs and it lives in the app the service licenses - so Handtevy mode
+   gives the age buttons with the APLS 2 x age + 8 estimate, and a box to type
+   the weight the Handtevy app actually gives, which then counts as measured. */
+var PEDSYS = "broselow";
+try { var psv = localStorage.getItem("mcfr-pedsys"); if (psv === "handtevy" || psv === "broselow") PEDSYS = psv; } catch(e){}
+function pedsysSave(){ try { localStorage.setItem("mcfr-pedsys", PEDSYS); } catch(e){} }
 function pedPick(){
-  var w = zoneKg();
-  return '<div class="pedpick">' +
-    '<h3>Length-based zone <span class="src ref">STANDARD REFERENCE</span></h3>' +
-    '<div class="zrow">' + BROSELOW.map(zoneChip).join("") + '</div>' +
-    '<h3>Or age <span class="src ref">ESTIMATE</span></h3>' +
-    '<div class="zrow age">' + PEDAGE.map(function(a){
+  var w = zoneKg(), hv = PEDSYS === "handtevy";
+  var ages = '<div class="zrow age">' + PEDAGE.map(function(a){
       return '<button type="button" class="abtn" data-age="' + a.lbl + '"' + (ZONE && ZONE.c === a.lbl ? ' aria-pressed="true"' : ' aria-pressed="false"') +
-        '><span class="zc">' + a.lbl + '</span><span class="zk">' + a.kg + ' kg</span></button>'; }).join("") + '</div>' +
-    '<p class="note">' + (w
+        '><span class="zc">' + a.lbl + '</span><span class="zk">' + a.kg + ' kg</span></button>'; }).join("") + '</div>';
+  var h = '<div class="pedpick">' +
+    '<div class="seg" role="group" aria-label="Pediatric system"><button type="button" data-pedsys="broselow" aria-pressed="' + (!hv) + '">Broselow \u2014 by length</button>' +
+    '<button type="button" data-pedsys="handtevy" aria-pressed="' + hv + '">Handtevy \u2014 by age</button></div>';
+  if (!hv){
+    h += '<h3>Length-based zone <span class="src ref">STANDARD REFERENCE</span></h3>' +
+      '<div class="zrow">' + BROSELOW.map(zoneChip).join("") + '</div>' +
+      '<h3>Or age <span class="src ref">ESTIMATE</span></h3>' + ages;
+  } else {
+    h += '<h3>Age <span class="src ref">ESTIMATE</span></h3>' + ages +
+      '<div class="field" style="margin-top:10px"><label for="hv-kg">Weight the Handtevy app gives (kg)</label>' +
+      '<input id="hv-kg" inputmode="decimal" autocomplete="off" placeholder="kg" value="' + (P.kg != null && !P.kgEst ? fmt(P.kg) : "") + '"></div>' +
+      '<p class="hint">Type what Handtevy gives for this child and it counts as a measured weight: every dose, tube size and energy below is then worked from it.</p>';
+  }
+  h += '<p class="note">' + (w
       ? '<b>' + (w.exact ? fmt(w.lo) + ' kg' : fmt(w.lo) + '\u2013' + fmt(w.hi) + ' kg') + '</b>' + (ZONE ? ' \u00b7 ' + esc(ZONE.c) : '') + '. Every pediatric dose in Protocols and Meds is calculated for it. A measured weight typed below overrides the zone.'
-      : 'Tap the colour your tape lands on, or an age. A measured weight typed below beats both.') +
-    ' The colour bands are the published Broselow-Luten zones and the ages are a rough 2 \u00d7 age + 8 kg estimate \u2014 <b>neither is the Handtevy table</b>. Confirm against the tape you carry.</p>' +
+      : (hv ? 'Tap the age, or type the weight the Handtevy app gives. A measured weight beats an estimate.'
+            : 'Tap the colour your tape lands on, or an age. A measured weight typed below beats both.')) +
+    ' The colour bands are the published Broselow-Luten zones and the ages are a rough 2 \u00d7 age + 8 kg estimate \u2014 <b>neither is the Handtevy table</b>, which is in the app your service licenses. Confirm against the tape or the Handtevy app you carry.</p>' +
     '</div>';
+  return h;
 }
 
 function ibwPaint(){
@@ -1235,6 +1255,49 @@ function ibwPaint(){
   if (!f || !v) return;
   if (P.cm){ v.innerHTML = r1(ibw()) + " kg" + (P.cmEst ? ' <span class="est">assumed height</span>' : ""); f.hidden = false; if (n) n.hidden = false; }
   else { v.textContent = ""; f.hidden = true; if (n) n.hidden = true; }
+}
+/* The RSI tab. Everything for one intubation on one patient: the weight it is
+   all worked from, the two drug choices with their doses and volumes, the tube
+   and blade for this patient, and the sedation that has to follow. The card
+   used to sit on the two Advanced Airway pages; those now link here instead,
+   so there is one copy of it. */
+function viewRSI(){
+  var w = P.kg, ped = P.type === "P", a = age();
+  var h = '<section class="card"><h2>Weight \u2014 everything below comes off this</h2>' +
+    '<div class="grid">' +
+    '<div class="field"><label for="f-kg">Weight (kg)</label><input id="f-kg" inputmode="decimal" autocomplete="off" value="' + (w != null ? fmt(w) : "") + '" placeholder="kg"></div>' +
+    '<div class="field"><label for="f-lb">Weight (lb)</label><input id="f-lb" inputmode="decimal" autocomplete="off" value="' + (w != null ? r1(w*2.20462) : "") + '" placeholder="lb"></div>' +
+    '</div>' +
+    '<div class="seg" role="group" aria-label="Patient"><button type="button" data-set="type" data-v="A" aria-pressed="' + (P.type==="A") + '">Adult</button>' +
+    '<button type="button" data-set="type" data-v="P" aria-pressed="' + (P.type==="P") + '">Pediatric</button>' +
+    '<button type="button" data-set="type" data-v="OB" aria-pressed="' + (P.type==="OB") + '">OB</button></div>' +
+    (kgEstimated() ? '<p class="note">This weight came from ' + (ZONE ? "the " + esc(ZONE.c) + " band" : "an age") + ', not a scale. Every dose below is worked from it.</p>' : "") +
+    '<p class="hint">Height, sex, age and the Broselow colour are on the Patient tab and carry across.</p></section>';
+  h += rsiCard(null);
+  /* the tube for this patient, the one number the airway card does not carry */
+  var e = ettRows();
+  if (!e.calc && P.type !== "P" && w)
+    e.calc = (P.sex === "F" ? "7.0\u20137.5 mm cuffed" : "7.5\u20138.0 mm cuffed") + ", to about " + (P.sex === "F" ? "21" : "23") + " cm at the lip";
+  h += '<section class="card"><h2>The tube <span class="src ref">STANDARD REFERENCE</span></h2>' +
+    (e.calc ? '<div class="big"><div class="tile" style="flex-basis:100%"><div class="k">For this patient</div><div class="v" style="font-size:18px">' + e.calc + "</div></div></div>"
+            : '<div class="need">' + (P.type === "P" ? "Enter the child\u2019s age or a Broselow colour on the Patient tab for a tube size." : "Enter a weight above for a tube size.") + "</div>") +
+    '<p class="note">Keep one 0.5 mm smaller and one larger to hand. Failed airway: reattempt once, then the i-gel; if you cannot oxygenate or ventilate, BVM, then surgical cricothyrotomy (pp. 97\u201398).</p></section>';
+  h += equipCard(w, a, ZONE ? ZONE.c : null) || "";
+  /* the sedation that has to follow, with the pump numbers */
+  var seds = [];
+  DRIPS.forEach(function(d){ if (/ketamine|midazolam|versed|fentanyl|rocuronium/i.test(d.g || d.title || "")) seds.push(d); });
+  h += '<section class="card"><h2>After the tube <span class="src mcfr">MCFR pp. 97, 98</span></h2>' +
+    '<p class="note">Post-intubation sedation is mandatory on both airway pages. The rates and the pump numbers are on the Drips tab.</p>' +
+    '<button type="button" class="linkbtn" data-drip="Ketamine">Ketamine infusion \u2014 mixing and rate</button>' +
+    '<button type="button" class="linkbtn" data-drip="Midazolam">Midazolam infusion \u2014 mixing and rate</button>' +
+    '<button type="button" class="linkbtn" data-drip="Fentanyl">Fentanyl infusion \u2014 mixing and rate</button></section>';
+  h += '<section class="card"><h2>The protocol pages</h2>' +
+    '<button type="button" class="linkbtn" data-go="' + proto("Adult Advanced Airway").slug + '">Adult Advanced Airway</button>' +
+    '<button type="button" class="linkbtn" data-go="' + proto("Pediatric Advanced Airway").slug + '">Pediatric Advanced Airway</button>' +
+    PROTOS.filter(function(x){ return /Paralytics|Post-Intubation|Cricothyrotomy/i.test(x.title); })
+      .map(function(x){ return '<button type="button" class="linkbtn" data-go="' + x.slug + '">' + esc(x.title) + "</button>"; }).join("") +
+    "</section>";
+  view.innerHTML = h;
 }
 function viewPatient(){
   var ti = P.cm ? P.cm/2.54 : null, ft = ti != null ? Math.floor(ti/12) : "", inch = ti != null ? Math.round((ti - Math.floor(ti/12)*12)*10)/10 : "";
@@ -1261,7 +1324,7 @@ function viewPatient(){
     '<div class="field"><label for="f-ay">Age (years, months)</label><div class="pair"><input id="f-ay" inputmode="numeric" autocomplete="off" value="' + (P.ageY != null ? P.ageY : "") + '" placeholder="yr" aria-label="Years"><input id="f-am" inputmode="numeric" autocomplete="off" value="' + (P.ageM != null ? P.ageM : "") + '" placeholder="mo" aria-label="Months"></div></div>' +
     '</div>' +
     '<p class="note" id="ibwnote"' + (P.cm ? "" : ' hidden') + '><b>Ideal body weight is for the ventilator, not for drugs.</b> Tidal volume is set from it (4\u20138 mL/kg). Almost every drug is dosed on actual weight, so the weight box above stays yours to fill in \u2014 using ideal weight there would underdose a heavy patient. ARDSNet formula: ' + (P.sex === "M" ? "50" : "45.5") + ' + 0.91 \u00d7 (height cm \u2212 152.4).</p>' +
-    '<p class="note">The protocol treats a patient who has reached puberty as an adult (p. 15). The Clear button at the top erases weight, height, sex, age, any scanned name and date of birth, the scene location and extra doses you checked. Your saved drip mixes and cruise speed stay. Entering a weight adds an amber calculated value next to every per-kg dose in Protocols and Meds.</p></section>';
+    '<p class="note">The protocol treats a patient who has reached puberty as an adult (p. 15). The Clear button at the top erases everything for this patient and this flight: weight, height, sex, age, any scanned name and date of birth, the Broselow colour, the dispatch times, hospitals, diagnosis and alerts, the handover notes, any medical records you loaded, the blood-pressure and BiPAP boxes and the oxygen journey. The crew names, the ship and base, your saved drip mixes, the cruise speed and the LOX gauge stay. Entering a weight adds an amber calculated value next to every per-kg dose in Protocols and Meds.</p></section>';
   h += '<section class="card"><h2>Scan ID or driver\u2019s license</h2>' +
     '<label class="linkbtn" for="idcam">Take a photo of the back of the card</label><input class="vh" id="idcam" type="file" accept="image/*" capture="environment">' +
     '<label class="linkbtn" for="idpick" style="color:var(--muted)">Choose a photo already taken</label><input class="vh" id="idpick" type="file" accept="image/*">' +
@@ -1392,7 +1455,9 @@ function calcCards(){
   }
   h += '</tbody></table></div><p class="note">Fentanyl is the front line medication for pain. Ketamine is preferred for hypotensive patients or patients with opiate contraindications (allergy, history of abuse). Ketamine may be given with fentanyl for severe pain, 7 or more on the pain scale. Monitor for respiratory depression; opioids can be reversed with Narcan. Read the full protocol for all precautions.</p>' +
     '<button type="button" class="linkbtn" data-go="' + pp.slug + '">Pain Management protocol</button>' + (ad ? '<button type="button" class="linkbtn" data-drip="Ketamine">Ketamine for pain: bag and drip rate</button>' : "") + "</section>";
-  $("calc").innerHTML = h;
+  /* the calculator cards live on the Patient tab; the RSI tab shares the same
+     weight boxes but has no #calc, so there is nothing to repaint there */
+  var cbox = $("calc"); if (cbox) cbox.innerHTML = h;
 }
 
 function badges(p){ var j = p.pops.join(","), h = ""; if (/A/.test(j)) h += '<span class="bd A">A</span>'; if (/P/.test(j)) h += '<span class="bd P">P</span>'; if (/N/.test(j)) h += '<span class="bd N">NEO</span>'; if (p.ob) h += '<span class="bd OB">OB</span>'; if (p.draft) h += '<span class="src chg">DRAFT</span>'; return h + (p.ts ? '<span class="bd T">TS</span>' : ""); }
@@ -1681,7 +1746,7 @@ function rsiStock(key){
   return c ? " Stocked as " + esc(c.d) + "." : "";
 }
 function rsiCard(p){
-  if (!isAirway(p)) return "";
+  if (p && !isAirway(p)) return "";
   var ped = P.type === "P", w = P.kg;
   function seg(group, keys){
     return '<div class="seg" role="group" aria-label="' + group + '">' + keys.map(function(k){
@@ -1691,7 +1756,7 @@ function rsiCard(p){
   }
   var ind = RSIDRUG[RSI.ind], par = RSIDRUG[RSI.par];
   var h = '<section class="card rsicard"><h2>RSI \u2014 this patient <span class="src ref">CALCULATED FROM THE WEIGHT</span></h2>';
-  if (!(w > 0)) h += '<div class="need">Enter a weight on the Patient tab and every dose below calculates.</div>';
+  if (!(w > 0)) h += '<div class="need">Enter a weight' + (state.tab === "rsi" ? " above" : " on the Patient tab") + ' and every dose below calculates.</div>';
   else h += '<p class="note">' + fmt(w) + " kg, " + (ped ? "pediatric" : "adult") + " dosing. Confirm every number against the vial, and have the other crew member check it.</p>";
   h += "<h3>1. Induction</h3>" + seg("Induction", ["etomidate","ketamine"]);
   if (ped && RSI.ind === "etomidate") h += '<div class="n-w">THE MCFR PROTOCOLS GIVE NO PEDIATRIC ETOMIDATE DOSE. The adult figure of 0.3 mg/kg is shown below because it is the only one the book prints, and it has not been approved for a child here. Ketamine is the protocol induction drug for the pediatric airway (p. 98).</div>';
@@ -1783,7 +1848,9 @@ function viewDetail(p){
   h += "</div>";
   /* once a weight is known the pump numbers come first; the weight box drops
      below them, since it is then only there for changing it */
-  h += rsiCard(p);
+  if (isAirway(p)) h += '<section class="card"><h2>RSI for this patient</h2>' +
+    '<p class="note">The drug picker, the doses worked from the weight, the tube and blade sizes and the sedation that follows are all on the RSI tab, so there is one copy of them.</p>' +
+    '<button type="button" class="linkbtn" data-tabgo="rsi">Open the RSI tab</button></section>';
   var pumped = pumpCard(p);
   if (pumped && P.kg) h += pumped;
   h += bpCard(p);
@@ -2201,7 +2268,11 @@ function roadEst(a, b){
   return null;
 }
 function hm(m){ return m >= 60 ? Math.floor(m/60) + " hr " + Math.round(m % 60) + " min" : Math.round(m) + " min"; }
-function mins(nm){ var m = nm / TX.kt * 60; return m >= 60 ? Math.floor(m/60) + " hr " + Math.round(m % 60) + " min" : Math.round(m) + " min"; }
+/* Flight time from a distance in nautical miles. It used to be called mins(),
+   which the Dispatch tab later redefined as a duration formatter - so this
+   table was printing nautical miles where it said minutes, about 2.3x the
+   real flight time at 140 kt. Renamed so the two cannot collide again. */
+function flightMin(nm){ var m = nm / TX.kt * 60; return m >= 60 ? Math.floor(m/60) + " hr " + Math.round(m % 60) + " min" : Math.round(m) + " min"; }
 function txCard(){
   function opts(sel, scene, recv){
     var h = "", grp = "";
@@ -2232,13 +2303,13 @@ function txOut(){
     h += '<div class="big"><div class="tile"><div class="k">Distance</div><div class="v">' + r1(nm * 1.15078) + " <small>mi</small></div></div>" +
       '<div class="tile"><div class="k">Nautical</div><div class="v">' + r1(nm) + " <small>nm</small></div></div>" +
       '<div class="tile drive"><div class="k">Drive time at ' + TX.mph + ' mph</div><div class="v">' + (rd && TX.mph >= 5 ? hm(rd / TX.mph * 60) + " <small>" + (ov ? "" : "about ") + r1(rd) + " road mi</small>" : "<small>enter road miles</small>") + "</div></div>" +
-      '<div class="tile"><div class="k">Flight time at ' + TX.kt + ' kt</div><div class="v">' + mins(nm) + "</div></div>" +
+      '<div class="tile"><div class="k">Flight time at ' + TX.kt + ' kt</div><div class="v">' + flightMin(nm) + "</div></div>" +
       '<div class="tile plain"><div class="k">True course</div><div class="v">' + ("00" + Math.round(bearing(a, b)) % 360).slice(-3) + "°</div></div></div>" +
       (b.note ? '<p class="note"><span class="src mcfr">MCFR</span> ' + b.note + "</p>" : "");
   } else h += '<div class="need">Sending and receiving are the same place.</div>';
   var rows = SITES.filter(function(x){ return !x.send && x.id !== TX.from; }).map(function(x){ return [nmBetween(a, x), x]; }).sort(function(p, q){ return p[0] - q[0]; });
   h += "<h3>All receiving hospitals from here, nearest first</h3>" + '<div class="tscroll"><table><thead><tr><th>Hospital</th><th>Air mi</th><th>Drive</th><th>Flight</th></tr></thead><tbody>' +
-    rows.map(function(r){ return '<tr class="' + (r[1].id === TX.to ? "hit" : "") + '"><td>' + r[1].name + "</td><td>" + r1(r[0]*1.15078) + "</td><td>" + (function(){ var e = TX.from === "scene" ? null : roadEst(a, r[1]); return e && TX.mph >= 5 ? hm(e / TX.mph * 60) : "\u2013"; })() + "</td><td>" + mins(r[0]) + "</td></tr>"; }).join("") + "</tbody></table></div>";
+    rows.map(function(r){ return '<tr class="' + (r[1].id === TX.to ? "hit" : "") + '"><td>' + r[1].name + "</td><td>" + r1(r[0]*1.15078) + "</td><td>" + (function(){ var e = TX.from === "scene" ? null : roadEst(a, r[1]); return e && TX.mph >= 5 ? hm(e / TX.mph * 60) : "\u2013"; })() + "</td><td>" + flightMin(r[0]) + "</td></tr>"; }).join("") + "</tbody></table></div>";
   o.innerHTML = h;
 }
 function txGPS(){
@@ -2264,10 +2335,63 @@ function traumaItems(title){
 /* AIRVO 2 high-flow on the aircraft LOX. Oxygen drawn from the dewar is only the
    O2 bled into the AIRVO, not its total gas flow: the rest is entrained room air.
    Qo2 = Q x (FiO2 - 0.2095) / 0.7905 */
-var LOX = { g:9, floor:4.5, lpp:1, flow:40, fio2:60, other:0, conv:860 };
+var LOX = { g:9, floor:4.5, lpp:1, flow:40, fio2:60, other:0, conv:860, tLoad:20, tFly:30, tIcu:15 };
 try { var lxv = JSON.parse(localStorage.getItem("mcfr-lox") || "null"); if (lxv) for (var lk in LOX) if (lk in lxv) LOX[lk] = lxv[lk]; } catch(e){}
 function loxSave(){ try { localStorage.setItem("mcfr-lox", JSON.stringify(LOX)); } catch(e){} }
 function o2Draw(flow, fio2){ var q = (flow || 0) * ((fio2/100) - 0.2095) / 0.7905; return q > 0 ? q : 0; }
+/* The dewar does not start when the skids leave the ground. It starts when the
+   patient comes off the hospital's wall oxygen and goes onto ours, and it does
+   not stop until they are on the receiving unit's. Three legs:
+   bedside to loading, loading to landing, landing to the ICU. The Dispatch tab
+   stamps all three, so the button there fills these in from the real times. */
+function legMin(){
+  var a = LOX.tLoad > 0 ? LOX.tLoad : 0, b = LOX.tFly > 0 ? LOX.tFly : 0, c = LOX.tIcu > 0 ? LOX.tIcu : 0;
+  return { load:a, fly:b, icu:c, total:a + b + c };
+}
+/* the same three legs off the Dispatch stamps, when they have been pressed */
+function legFromDisp(){
+  function gap(a, b){
+    var x = DISP.t && DISP.t[a], y = DISP.t && DISP.t[b];
+    if (!x || !y) return null;
+    var m = Math.round((new Date(y) - new Date(x)) / 60000);
+    return m > 0 && m < 600 ? m : null;
+  }
+  return { load:gap("bed","load"), fly:gap("load","land"), icu:gap("land","turn") };
+}
+function legHave(){ var d = legFromDisp(); return d.load != null || d.fly != null || d.icu != null; }
+function legFields(){
+  var L = legMin(), d = legFromDisp();
+  return '<h3>How long the patient is on our oxygen</h3>' +
+    '<div class="grid">' +
+    '<div class="field"><label for="lx-tload">Bedside to loading (min)</label><input id="lx-tload" inputmode="numeric" autocomplete="off" placeholder="20" value="' + (LOX.tLoad || "") + '"></div>' +
+    '<div class="field"><label for="lx-tfly">Flight time (min)</label><input id="lx-tfly" inputmode="numeric" autocomplete="off" placeholder="30" value="' + (LOX.tFly || "") + '"></div>' +
+    '<div class="field"><label for="lx-ticu">Landing to the ICU (min)</label><input id="lx-ticu" inputmode="numeric" autocomplete="off" placeholder="15" value="' + (LOX.tIcu || "") + '"></div>' +
+    '<div class="field"><label>Total on our oxygen</label><div class="fixed">' + (L.total ? hhmm(L.total) : "\u2014") + '</div></div>' +
+    '</div>' +
+    (legHave() ? '<button type="button" class="linkbtn tiny" data-legs="1">Use the times stamped on Dispatch' +
+      (d.load != null ? " \u00b7 bedside " + d.load + " min" : "") + (d.fly != null ? " \u00b7 flight " + d.fly + " min" : "") +
+      (d.icu != null ? " \u00b7 to ICU " + d.icu + " min" : "") + "</button>"
+      : '<p class="hint">Press the stamps on the Dispatch tab and this fills itself in from the real times.</p>');
+}
+/* does the oxygen cover the journey, and by how much */
+function legVerdict(perMin, gas){
+  var L = legMin();
+  if (!(L.total > 0) || !(perMin > 0) || !(gas > 0)) return "";
+  var need = perMin * L.total, mins = gas / perMin, spare = mins - L.total;
+  var h = '<div class="big">' +
+    '<div class="tile"><div class="k">The journey needs</div><div class="v">' + Math.round(need).toLocaleString() + ' <small>L</small></div><div class="k">' + hhmm(L.total) + ' at ' + r1(perMin) + ' L/min</div></div>' +
+    '<div class="tile"><div class="k">The dewar holds</div><div class="v">' + Math.round(gas).toLocaleString() + ' <small>L</small></div><div class="k">to the ' + fmt(LOX.floor) + ' mark</div></div>' +
+    "</div>";
+  if (spare >= 0)
+    h += '<p class="note"><b>Covered, with ' + hhmm(spare) + ' in hand</b> \u2014 ' + hhmm(mins) + ' of oxygen against a ' + hhmm(L.total) + ' journey. ' +
+      (spare < 30 ? 'Under half an hour spare is thin for a diversion or a hold. ' : "") + 'Check the gauge again in flight.</p>';
+  else {
+    var needG = fmt(LOX.floor + need / (LOX.lpp * LOX.conv));
+    h += '<div class="n-w">NOT COVERED. ' + hhmm(mins).toUpperCase() + ' OF OXYGEN AGAINST A ' + hhmm(L.total).toUpperCase() + ' JOURNEY \u2014 SHORT BY ' + hhmm(-spare).toUpperCase() + '. ' +
+      'YOU NEED THE GAUGE AT ABOUT ' + needG + ' TO START, OR A CYLINDER ABOARD, OR A LOWER FiO2.</div>';
+  }
+  return h;
+}
 function hhmm(min){
   if (!isFinite(min) || min <= 0) return "0 min";
   if (min >= 6000) return "over 100 hr";
@@ -2376,6 +2500,7 @@ function bipOut(){
   if (BIP.ipap != null && BIP.epap != null && BIP.ipap <= BIP.epap) h += '<div class="n-w">IPAP must sit above EPAP. There is no pressure support at these settings.</div>';
   if (mins != null && rmin != null && rmin < 30) h += '<div class="n-w">Under 30 minutes of planning oxygen at these settings. Check the gauge, and carry a cylinder.</div>';
 
+  if (gas != null && gas > 0) h += legVerdict(resv, gas);
   if (pts != null) h += '<p class="note">Gauge ' + fmt(g) + ' - ' + fmt(fl) + ' = <b>' + r1(pts) + ' usable</b> x ' + fmt(lpp) + ' L = ' + r1(pts*lpp) + ' L liquid x ' + LOX.conv + ' = ' + Math.round(gas).toLocaleString() + ' L of gas.</p>';
   h += '<p class="note">Gas demand = minute volume ' + r1(mv) + ' L/min x 1.2 for the circuit and the mask, plus ' + fmt(BIP.leak > 0 ? BIP.leak : 0) + ' L/min of leak. A moderate unintentional leak runs about 20 L/min; it climbs with IPAP and with a poor mask seal.</p>';
   o.innerHTML = h;
@@ -2389,7 +2514,7 @@ function loxCard(){
     '<div class="field"><label for="lx-fio2">FiO2 (%)</label><input id="lx-fio2" inputmode="decimal" autocomplete="off" placeholder="21–100" value="' + (LOX.fio2 != null ? fmt(LOX.fio2) : "") + '"></div>' +
     '<div class="field"><label for="lx-other">Other O2 use (L/min)</label><input id="lx-other" inputmode="decimal" autocomplete="off" placeholder="vent, etc." value="' + (LOX.other ? fmt(LOX.other) : "") + '"></div>' +
     '<div class="field"><label for="lx-lpp">Liters of liquid per gauge point</label><input id="lx-lpp" inputmode="decimal" autocomplete="off" placeholder="1.0" value="' + (LOX.lpp != null ? fmt(LOX.lpp) : "") + '"></div>' +
-    '</div><div id="lx-out"></div>' +
+    '</div>' + legFields() + '<div id="lx-out"></div>' +
     '<p class="note">The gauge reads <b>9.00 full down to 1.00</b>, and <b>' + fmt(LOX.floor) + ' is near empty</b> — the clock below runs to that mark, not to zero. ' +
     'The AIRVO entrains room air, so the dewar only gives up the oxygen fraction above room air: <b>O2 drawn = flow × (FiO2 − 21%) ÷ 79%</b>. One liter of liquid oxygen makes about ' + LOX.conv + ' liters of gas.</p>' +
     '<p class="note"><b>Confirm the liters-per-gauge-point.</b> It is set to 1.0, which assumes the gauge reads liters of liquid. If the scale is something else, change that box once and it is saved. ' +
@@ -2405,6 +2530,7 @@ function loxOut(){
   if (!(flow > 0)) { o.innerHTML = '<div class="need">Enter the AIRVO flow in L/min.</div>'; return; }
   var pts = g - fl, liq = pts * lpp, gas = liq * LOX.conv;
   var draw = o2Draw(flow, f), tot = draw + (LOX.other || 0);
+  h += legVerdict(tot, gas);
   if (pts <= 0){
     h += '<div class="n-w">Gauge ' + fmt(g) + ' is at or below the ' + fmt(fl) + ' near-empty mark. There is no usable oxygen to plan a transport on. Swap or top off before you launch.</div>';
     o.innerHTML = h; return;
@@ -3299,7 +3425,7 @@ function route(){
     try { history.replaceState(null, "", "#patient"); } catch(e){ location.hash = "patient"; }
   }
   if (hsh.indexOf("p-") === 0) for (var i=0;i<PROTOS.length;i++) if (PROTOS[i].slug === hsh) p = PROTOS[i];
-  var tab = p ? "protocols" : (["dispatch","patient","protocols","meds","drips","report","tools"].indexOf(hsh) >= 0 ? hsh : "dispatch");
+  var tab = p ? "protocols" : (["dispatch","patient","rsi","protocols","meds","drips","report","tools"].indexOf(hsh) >= 0 ? hsh : "dispatch");
   state.tab = tab;
   Array.prototype.forEach.call(document.querySelectorAll("nav button"), function(b){ if (b.dataset.tab === tab) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
   strip();
@@ -3309,6 +3435,7 @@ function route(){
   else if (tab === "drips") viewDrips();
   else if (tab === "report") viewReport();
   else if (tab === "patient") viewPatient();
+  else if (tab === "rsi") viewRSI();
   else if (tab === "tools") viewTools();
   else viewDispatch();
   if (tab !== "report" && recWant) recStop();
@@ -3360,8 +3487,23 @@ document.addEventListener("click", function(ev){
   if (t.id === "clearpt"){
     if (!clearArmed){ clearArmed = true; t.textContent = "Tap again to erase everything for this patient"; t.classList.add("armed"); clearTimer = setTimeout(function(){ clearArmed = false; var b = $("clearpt"); if (b){ b.textContent = "Clear all patient data"; b.classList.remove("armed"); } }, 4000); return; }
     clearTimeout(clearTimer); clearArmed = false;
+    /* Everything about this patient and this flight goes. What survives is the
+       shift and the aircraft: crew names, ship, base, date, the saved drip
+       mixes, the cruise speed and the LOX gauge reading. */
     P = { kg:null, cm:null, sex:"M", type:"A", ageY:null, ageM:null, kgEst:0, cmEst:0, dob:"" }; ID = null; SCAN = null; CUSTOM = {}; TX.ll = ""; TX.road = ""; txMsg = ""; state.filter = ""; state.q = ""; state.mq = ""; state.dq = ""; state.pop = ""; state.mpop = "";
     recStop(); ZONE = null; zoneSave(); REP = { txt:"", t0:null }; repMsg = ""; repSave();
+    /* the dispatch log is this flight's: times, where she came from and went,
+       the diagnosis, the alerts and the handover. The crew stay. */
+    DISP.t = {}; DISP.call = ""; DISP.send = ""; DISP.sendFree = ""; DISP.scene = ""; DISP.unit = "";
+    DISP.recv = ""; DISP.mdSend = ""; DISP.rnSend = ""; DISP.mdRecv = ""; DISP.road = "";
+    DISP.dx = ""; DISP.dxs = ""; DISP.alerts = {}; DISP.syn = {}; DISP.oca = ""; DISP.rider = "";
+    dispSave();
+    /* her blood pressure, her ventilation, and how long she was on our oxygen */
+    BP = { i:10, e:5 }; CV = { i:0, amt:null, vol:null, dose:null, u:"mg" };
+    BIP.ipap = 12; BIP.epap = 5; BIP.rr = 16; BIP.vt = 450; BIP.mv = null; BIP.leak = 20; BIP.fio2 = 60; BIP.bleed = 10; bipSave();
+    LOX.tLoad = 20; LOX.tFly = 30; LOX.tIcu = 15; LOX.other = 0; loxSave();
+    /* and the records she arrived with - they never belong to the next patient */
+    try { recClear(function(){}); } catch(e){}
     save(); txSave(); return route();
   }
   if (t.dataset.zone){
@@ -3470,6 +3612,21 @@ document.addEventListener("click", function(ev){
      height and the matching sex so the ventilator has an ideal body weight to
      work from, and mark it assumed so it is never mistaken for a measurement.
      Male 5'9" = 175.3 cm, female 5'2" = 157.5 cm. */
+  if (t.dataset.pedsys){
+    PEDSYS = t.dataset.pedsys; pedsysSave();
+    var pst = $("main").scrollTop; route(); $("main").scrollTop = pst;
+    return;
+  }
+  if (t.dataset.tabgo){ go(t.dataset.tabgo); return; }
+  if (t.dataset.legs){
+    var dl = legFromDisp();
+    if (dl.load != null) LOX.tLoad = dl.load;
+    if (dl.fly  != null) LOX.tFly  = dl.fly;
+    if (dl.icu  != null) LOX.tIcu  = dl.icu;
+    loxSave();
+    var lgt = $("main").scrollTop; viewTools(); $("main").scrollTop = lgt;
+    return;
+  }
   if (t.dataset.std){
     P.sex = t.dataset.std;
     P.cm = t.dataset.std === "M" ? 175.3 : 157.5;
@@ -3500,8 +3657,12 @@ document.addEventListener("input", function(ev){
     if (bkey){ BIP[bkey] = bv; bipSave(); return bipOut(); }
   }
   if (id.indexOf("lx-") === 0){
-    var lv = num(t.value), lkey = { "lx-g":"g", "lx-floor":"floor", "lx-lpp":"lpp", "lx-flow":"flow", "lx-fio2":"fio2", "lx-other":"other" }[id];
-    if (lkey){ LOX[lkey] = lv; loxSave(); loxOut(); return bipOut(); }
+    var lv = num(t.value), lkey = { "lx-g":"g", "lx-floor":"floor", "lx-lpp":"lpp", "lx-flow":"flow", "lx-fio2":"fio2", "lx-other":"other", "lx-tload":"tLoad", "lx-tfly":"tFly", "lx-ticu":"tIcu" }[id];
+    if (lkey){
+      LOX[lkey] = lv; loxSave();
+      if (lkey.charAt(0) === "t"){ var tst = $("main").scrollTop; viewTools(); $("main").scrollTop = tst; return; }
+      loxOut(); return bipOut();
+    }
   }
   if (id === "dp-date"){ DISP.date = t.value; dispSave(); return; }
   if (id === "dp-oca"){ DISP.oca = t.value; dispSave(); var tao = $("dp-ta"); if (tao) tao.value = dispText(); return; }
@@ -3568,6 +3729,14 @@ document.addEventListener("input", function(ev){
   }
   /* a weight off the scale beats the tape: it clears the colour too, so the
      chip stops showing as picked and the equipment sizes off the real weight */
+  /* the weight the Handtevy app gives is a weight, not an estimate */
+  if (id === "hv-kg"){
+    P.kg = v || null; P.kgEst = 0; P.type = "P";
+    if (ZONE){ ZONE = null; zoneSave(); }
+    save(); strip();
+    var hvt = $("main").scrollTop; route(); $("main").scrollTop = hvt;
+    return;
+  }
   if (id === "f-kg"){ P.kg = v || null; P.kgEst = 0; if (ZONE){ ZONE = null; zoneSave(); } $("f-lb").value = P.kg ? r1(P.kg*2.20462) : ""; }
   else if (id === "f-lb"){ P.kg = v ? v/2.20462 : null; P.kgEst = 0; if (ZONE){ ZONE = null; zoneSave(); } $("f-kg").value = P.kg ? fmt(P.kg) : ""; }
   else if (id === "f-cm"){ P.cm = v || null; P.cmEst = 0; var ti = P.cm ? P.cm/2.54 : null; $("f-ft").value = ti != null ? Math.floor(ti/12) : ""; $("f-in").value = ti != null ? Math.round((ti - Math.floor(ti/12)*12)*10)/10 : ""; ibwPaint(); }
@@ -3586,13 +3755,21 @@ document.addEventListener("input", function(ev){
       }
     }
     save(); strip();
-    var scd = $("main").scrollTop; viewPatient(); $("main").scrollTop = scd;
+    /* the same weight and type boxes are on the RSI tab, so repaint whichever
+       tab the crew is actually looking at */
+    var scd = $("main").scrollTop;
+    if (state.tab === "rsi") viewRSI(); else viewPatient();
+    $("main").scrollTop = scd;
     return;
   }
   else if (id === "f-ay"){ P.ageY = v; P.dob = ""; var db = $("f-dob"); if (db) db.value = ""; }
   else if (id === "f-am"){ P.ageM = v; }
   else return;
-  save(); strip(); calcCards();
+  save(); strip();
+  /* the RSI tab shares these weight boxes and every number on it is worked
+     from them, so it repaints whole rather than through the calculator cards */
+  if (state.tab === "rsi"){ var rst2 = $("main").scrollTop; viewRSI(); $("main").scrollTop = rst2; return; }
+  calcCards();
 });
 
 try { var th = localStorage.getItem("mcfr-theme"); if (th && !document.documentElement.getAttribute("data-theme")) document.documentElement.setAttribute("data-theme", th); } catch(e){}
