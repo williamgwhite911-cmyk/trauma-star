@@ -412,7 +412,7 @@ body.pvopen{overflow:hidden}
 
 "use strict";
 var DATA = JSON.parse(document.getElementById("data").textContent);
-var BUILD = "2026-11-20 r32";
+var BUILD = "2026-11-27 r33";
 var G1 = "⟦", G2 = "⟧";
 var $ = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
@@ -2134,6 +2134,111 @@ function hhmm(min){
   if (mm === 60){ hh++; mm = 0; }
   return (hh ? hh + " hr " : "") + mm + " min";
 }
+/* BiPAP / NIV on the aircraft LOX. Three questions in flight: what FiO2 am I
+   actually delivering, what does it cost per minute, and how long does the
+   dewar last. The answer turns on which oxygen inlet the Hamilton T1 is on.
+
+   High-pressure inlet (the aircraft outlet, 41-87 psi / 2.8-6 bar): the
+   blender works, you set FiO2, and the turbine entrains the rest as room air,
+   so Qo2 = demand x (FiO2 - 20.9%) / 79.1% - the same arithmetic as the AIRVO.
+
+   Low-pressure inlet (a concentrator, or oxygen bled into the circuit): the
+   T1's Oxygen control is NOT active, the source must stay at or below 15
+   L/min, and the ventilator cannot report consumption. FiO2 is then whatever
+   the bleed makes of the total gas demand.
+
+   Gas demand is not the patient's minute volume. NIV leak is the bigger half:
+   a moderate unintentional leak is about 20 L/min, and the T1 compensates a
+   total leak to 85 L/min. A further 20% is added for the compliance of the
+   circuit and the mask. Sources: Hamilton T1 technical specifications and
+   operator's manual; NHS retrieval NIV/CPAP/HFNO guidance. */
+var BIP = { src:"hp", ipap:12, epax:0, epap:5, rr:16, vt:450, mv:null, leak:20, fio2:60, bleed:10 };
+try { var biv = JSON.parse(localStorage.getItem("mcfr-bipap") || "null"); if (biv) for (var bik in BIP) if (bik in biv) BIP[bik] = biv[bik]; } catch(e){}
+function bipSave(){ try { localStorage.setItem("mcfr-bipap", JSON.stringify(BIP)); } catch(e){} }
+function bipMV(){
+  if (BIP.mv > 0) return BIP.mv;
+  if (BIP.vt > 0 && BIP.rr > 0) return BIP.vt * BIP.rr / 1000;
+  return 0;
+}
+function bipDemand(){ var mv = bipMV(); return mv * 1.2 + (BIP.leak > 0 ? BIP.leak : 0); }
+function bipFiO2(bleed, demand){
+  if (!(demand > 0)) return null;
+  var f = 20.9 + 79.1 * (bleed / demand);
+  return f > 100 ? 100 : f;
+}
+function bipCard(){
+  var hp = BIP.src === "hp";
+  return '<section class="card"><h2>BiPAP on LOX \u2014 the oxygen <span class="src ref">CALCULATOR, NOT IN PROTOCOL</span></h2>' +
+    '<div class="seg" role="group" aria-label="Oxygen inlet"><button type="button" data-bisrc="hp" aria-pressed="' + hp + '">High-pressure inlet</button><button type="button" data-bisrc="lp" aria-pressed="' + !hp + '">Bled in / low-pressure</button></div>' +
+    '<p class="note">' + (hp
+      ? 'The aircraft outlet into the <b>high-pressure inlet</b> (41-87 psi). The blender works, so you set FiO2 and the ventilator entrains the rest as room air.'
+      : 'Oxygen <b>bled into the circuit</b>, or a low-pressure inlet. The Hamilton T1’s Oxygen control does nothing here, the source must stay at or below <b>15 L/min</b>, and the ventilator cannot report what it is using. FiO2 is whatever the bleed makes of the gas demand.') + '</p>' +
+    '<div class="grid">' +
+    '<div class="field"><label for="bi-ipap">IPAP (cmH2O)</label><input id="bi-ipap" inputmode="decimal" autocomplete="off" placeholder="10-20" value="' + (BIP.ipap != null ? fmt(BIP.ipap) : "") + '"></div>' +
+    '<div class="field"><label for="bi-epap">EPAP (cmH2O)</label><input id="bi-epap" inputmode="decimal" autocomplete="off" placeholder="5-8" value="' + (BIP.epap != null ? fmt(BIP.epap) : "") + '"></div>' +
+    '<div class="field"><label for="bi-vt">Tidal volume (mL)</label><input id="bi-vt" inputmode="decimal" autocomplete="off" placeholder="400-500" value="' + (BIP.vt != null ? fmt(BIP.vt) : "") + '"></div>' +
+    '<div class="field"><label for="bi-rr">Rate (breaths/min)</label><input id="bi-rr" inputmode="decimal" autocomplete="off" placeholder="12-20" value="' + (BIP.rr != null ? fmt(BIP.rr) : "") + '"></div>' +
+    '<div class="field"><label for="bi-mv">Minute volume (L/min)</label><input id="bi-mv" inputmode="decimal" autocomplete="off" placeholder="off the vent" value="' + (BIP.mv ? fmt(BIP.mv) : "") + '"></div>' +
+    '<div class="field"><label for="bi-leak">Leak (L/min)</label><input id="bi-leak" inputmode="decimal" autocomplete="off" placeholder="20" value="' + (BIP.leak != null ? fmt(BIP.leak) : "") + '"></div>' +
+    (hp ? '<div class="field"><label for="bi-fio2">FiO2 set (%)</label><input id="bi-fio2" inputmode="decimal" autocomplete="off" placeholder="21-100" value="' + (BIP.fio2 != null ? fmt(BIP.fio2) : "") + '"></div>'
+        : '<div class="field"><label for="bi-bleed">Oxygen bled in (L/min)</label><input id="bi-bleed" inputmode="decimal" autocomplete="off" placeholder="2-15" value="' + (BIP.bleed != null ? fmt(BIP.bleed) : "") + '"></div>') +
+    '</div>' +
+    '<div id="bi-out"></div>' +
+    '<p class="note">Read the minute volume off the ventilator when you have it \u2014 it is the honest number, and it already carries the leak the machine is seeing. Tidal volume x rate is the fallback before you are on. ' +
+    'The gauge, the near-empty mark and the liters per gauge point come from the AIRVO card above, so set them once. Not in the MCFR protocol: a planning figure. The gauge in flight is the real answer.</p></section>';
+}
+function bipOut(){
+  var o = $("bi-out"); if (!o) return;
+  var hp = BIP.src === "hp", mv = bipMV(), demand = bipDemand(), h = "";
+  if (!(mv > 0)){ o.innerHTML = '<div class="need">Enter a minute volume, or a tidal volume and a rate.</div>'; return; }
+
+  var draw, fio2;
+  if (hp){
+    fio2 = BIP.fio2;
+    if (!(fio2 > 0)){ o.innerHTML = '<div class="need">Enter the FiO2 you have set.</div>'; return; }
+    draw = o2Draw(demand, fio2);
+  } else {
+    draw = BIP.bleed > 0 ? BIP.bleed : 0;
+    if (!(draw > 0)){ o.innerHTML = '<div class="need">Enter the oxygen you are bleeding in, in L/min.</div>'; return; }
+    fio2 = bipFiO2(draw, demand);
+  }
+
+  /* the conservative transport figure: FiO2 x MV x 1.2, the leak charged at
+     pure oxygen, and the whole thing doubled for reserve */
+  var resv = ((fio2/100) * mv * 1.2 + 20) * 2;
+
+  var g = LOX.g, fl = LOX.floor == null ? 0 : LOX.floor, lpp = LOX.lpp;
+  var pts = (g != null && lpp > 0) ? g - fl : null, gas = pts != null ? pts * lpp * LOX.conv : null;
+  var tot = draw + (LOX.other || 0);
+  var mins = (gas != null && gas > 0 && tot > 0) ? gas / tot : null;
+  var rmin = (gas != null && gas > 0 && resv > 0) ? gas / resv : null;
+
+  h += '<div class="big">' +
+    '<div class="tile"><div class="k">' + (hp ? "FiO2 set" : "FiO2 delivered") + '</div><div class="v">' + Math.round(fio2) + ' <small>%</small></div></div>' +
+    '<div class="tile"><div class="k">Oxygen used</div><div class="v">' + r1(draw) + ' <small>L/min</small></div></div>' +
+    '<div class="tile"><div class="k">Gas demand</div><div class="v">' + Math.round(demand) + ' <small>L/min</small></div></div>' +
+    (rmin != null ? '<div class="tile"><div class="k">Plan for</div><div class="v">' + hhmm(rmin) + '</div></div>' : "") +
+    '</div>';
+
+  if (rmin != null) h += '<p class="note">Plan for <b>' + hhmm(rmin) + '</b> to the ' + fmt(fl) + ' mark, and treat it as the number. ' +
+    'On the physics alone it is ' + hhmm(mins) + ' \u2014 ' + Math.round(demand) + ' L/min of gas at ' + Math.round(fio2) + '% draws ' + r1(draw) + ' L/min of oxygen \u2014 but that assumes the leak entrains room air and leaves you nothing in hand. ' +
+    'The planning figure charges the leak as pure oxygen and doubles the result, ' + r1(resv) + ' L/min, which is how a transport service sizes the oxygen it leaves with.</p>';
+
+  if (!hp && demand > 0){
+    var maxf = bipFiO2(15, demand);
+    h += '<p class="note">At most 15 L/min may go into a low-pressure inlet. Against ' + Math.round(demand) + ' L/min of gas demand that caps you at about <b>' + Math.round(maxf) + '% FiO2</b>.</p>';
+    if (BIP.bleed > 15) h += '<div class="n-w">' + fmt(BIP.bleed) + ' L/min is above the 15 L/min limit for a low-pressure oxygen supply on the Hamilton T1. Use the high-pressure inlet instead.</div>';
+    h += '<div class="n-w">On a low-pressure supply the ventilator’s Oxygen control does nothing and it cannot report its own oxygen use. The number above is arithmetic, not a reading. Confirm with SpO2.</div>';
+  }
+  if (hp && fio2 >= 100 && demand > 200) h += '<div class="n-w">The T1 delivers above 200 L/min at 100% oxygen. A gas demand of ' + Math.round(demand) + ' L/min is at the edge of that.</div>';
+  if (BIP.leak > 85) h += '<div class="n-w">' + fmt(BIP.leak) + ' L/min of leak is past the 85 L/min the Hamilton T1 compensates. Refit the mask before you trust any of these numbers.</div>';
+  if (BIP.ipap != null && BIP.epap != null && BIP.ipap <= BIP.epap) h += '<div class="n-w">IPAP must sit above EPAP. There is no pressure support at these settings.</div>';
+  if (mins != null && rmin != null && rmin < 30) h += '<div class="n-w">Under 30 minutes of planning oxygen at these settings. Check the gauge, and carry a cylinder.</div>';
+
+  if (pts != null) h += '<p class="note">Gauge ' + fmt(g) + ' - ' + fmt(fl) + ' = <b>' + r1(pts) + ' usable</b> x ' + fmt(lpp) + ' L = ' + r1(pts*lpp) + ' L liquid x ' + LOX.conv + ' = ' + Math.round(gas).toLocaleString() + ' L of gas.</p>';
+  h += '<p class="note">Gas demand = minute volume ' + r1(mv) + ' L/min x 1.2 for the circuit and the mask, plus ' + fmt(BIP.leak > 0 ? BIP.leak : 0) + ' L/min of leak. A moderate unintentional leak runs about 20 L/min; it climbs with IPAP and with a poor mask seal.</p>';
+  o.innerHTML = h;
+}
 function loxCard(){
   return '<section class="card"><h2>AIRVO on LOX — how long the oxygen lasts <span class="src ref">CALCULATOR, NOT IN PROTOCOL</span></h2>' +
     '<div class="grid">' +
@@ -2703,7 +2808,7 @@ function viewTools(){
   h += '<section class="card"><h2>Other Trauma Star apps</h2>' +
     '<a class="linkbtn" href="https://williamgwhite911-cmyk.github.io/flight-hp-builder/">Flight Crew H&amp;P Builder</a>' +
     '<p class="note">Opens in the browser and needs a signal. Builds the transport H&amp;P and narrative: South Florida hospitals with distance and flight time, vent settings, critical-care transport report, print and copy.</p></section>';
-  view.innerHTML = txCard() + loxCard() + pc + h; txOut(); loxOut();
+  view.innerHTML = txCard() + loxCard() + bipCard() + pc + h; txOut(); loxOut(); bipOut();
 }
 function toolResults(){
   var t1 = view.querySelectorAll(".t1:checked").length, t2 = view.querySelectorAll(".t2:checked").length, tr = $("tres");
@@ -3222,6 +3327,7 @@ document.addEventListener("click", function(ev){
   if (t.dataset.pop != null){ state.pop = t.dataset.pop; return route(); }
   if (t.dataset.quick != null){ state.quick = t.dataset.quick === "1" ? 1 : 0; try { localStorage.setItem("mcfr-quick", state.quick); } catch(e){} return route(); }
   if (t.dataset.trauma){ state.trauma = t.dataset.trauma; var st = $("main").scrollTop; viewTools(); $("main").scrollTop = st; return; }
+  if (t.dataset.bisrc){ BIP.src = t.dataset.bisrc; bipSave(); var bst = $("main").scrollTop; viewTools(); $("main").scrollTop = bst; return; }
 });
 document.addEventListener("input", function(ev){
   var t = ev.target, id = t.id;
@@ -3234,9 +3340,13 @@ document.addEventListener("input", function(ev){
   }
   if (id === "dq"){ state.dq = t.value; return listDrips(); }
   if (id === "bp-i" || id === "bp-e"){ BP[id === "bp-i" ? "i" : "e"] = num(t.value); $("bp-out").innerHTML = bpOut(); return; }
+  if (id.indexOf("bi-") === 0){
+    var bv = num(t.value), bkey = { "bi-ipap":"ipap", "bi-epap":"epap", "bi-vt":"vt", "bi-rr":"rr", "bi-mv":"mv", "bi-leak":"leak", "bi-fio2":"fio2", "bi-bleed":"bleed" }[id];
+    if (bkey){ BIP[bkey] = bv; bipSave(); return bipOut(); }
+  }
   if (id.indexOf("lx-") === 0){
     var lv = num(t.value), lkey = { "lx-g":"g", "lx-floor":"floor", "lx-lpp":"lpp", "lx-flow":"flow", "lx-fio2":"fio2", "lx-other":"other" }[id];
-    if (lkey){ LOX[lkey] = lv; loxSave(); return loxOut(); }
+    if (lkey){ LOX[lkey] = lv; loxSave(); loxOut(); return bipOut(); }
   }
   if (id === "dp-date"){ DISP.date = t.value; dispSave(); return; }
   if (id === "dp-oca"){ DISP.oca = t.value; dispSave(); var tao = $("dp-ta"); if (tao) tao.value = dispText(); return; }
