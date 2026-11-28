@@ -452,7 +452,7 @@ body.pvopen{overflow:hidden}
 
 "use strict";
 var DATA = JSON.parse(document.getElementById("data").textContent);
-var BUILD = "2026-11-28 r39";
+var BUILD = "2026-11-28 r40";
 var G1 = "⟦", G2 = "⟧";
 var $ = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
@@ -1766,7 +1766,7 @@ function rsiCard(p){
   h += "<h3>2. Paralysis</h3>" + seg("Paralytic", ["succinylcholine","rocuronium"]);
   h += '<div class="big">' + rsiTile(RSI.par) + "</div>";
   h += '<p class="note">' + par.note + (rsiStock(RSI.par) || "") + ' <span class="src mcfr">' + par.src + "</span></p>";
-  if (RSI.par === "succinylcholine") h += '<div class="n-w">SUCCINYLCHOLINE VOLUME IS NOT SHOWN: NO STOCK CONCENTRATION IS RECORDED FOR IT. THE MILLIGRAMS ABOVE ARE RIGHT; READ THE VIAL FOR THE VOLUME.</div>';
+  if (RSI.par === "succinylcholine") h += '<div class="n-w">THE STRENGTH ON FILE IS 100 mg / 10 mL, WHICH IS 10 mg/mL \u2014 READ OFF THE VIAL 28 NOVEMBER 2026. THE COMMON SUPPLY IS 200 mg / 10 mL AT 20 mg/mL, TWICE THIS, AND AN EARLIER RECORD HAD THAT FIGURE. READ THE VIAL: IF IT SAYS 200 mg, THE VOLUME ABOVE IS HALF WHAT YOU NEED.</div>';
   h += '<p class="note">Analgesia and post-intubation sedation are below in the protocol, and they are not optional. ' +
     'Post-intubation sedation is mandatory on this page.</p></section>';
   return h;
@@ -2012,6 +2012,21 @@ var CONC = [
  { d:"Ondansetron 1 mg / 2 mL",           amt:1,    u:"mg",  vol:2,  src:"TS North 18 Oct 2026",
    warn:"The inventory flags this strength for verification. Zofran is usually 4 mg/2 mL. If the vial is 4 mg/2 mL and you calculate on 1 mg/2 mL you will draw four times the volume you need. Read the vial." },
  { d:"Rocuronium 100 mg / 10 mL",         amt:100,  u:"mg",  vol:10, src:"controlled-drug box 7 Nov 2026" },
+ /* Read off the vial by the Chief Flight Nurse, 28 November 2026: 100 mg in
+    10 mL, which is 10 mg/mL. An earlier record from another session had 200 mg
+    / 10 mL and 100 mg / 5 mL, both 20 mg/mL - twice this. His reading of the
+    vial supersedes it, and the warning below keeps the superseded figure in
+    front of the crew, because the usual commercial supply is the 20 mg/mL one. */
+ { d:"Succinylcholine 100 mg / 10 mL (10 mg/mL)", amt:100, u:"mg", vol:10, src:"read off the vial 28 Nov 2026",
+   warn:"THIS IS 10 mg/mL. The common commercial supply is 200 mg / 10 mL, which is 20 mg/mL - twice this - and an earlier record had that figure. READ THE VIAL IN YOUR HAND: if it says 200 mg, every volume shown here is half what you need." },
+ { d:"Vecuronium 10 mg vial + 10 mL diluent (1 mg/mL once mixed)", amt:10, u:"mg", vol:null, src:"stated Nov 2026",
+   warn:"Powder. Mix with the full 10 mL of diluent for 1 mg/mL, then work the volume yourself." },
+ { d:"Vecuronium 20 mg vial + 20 mL diluent (1 mg/mL once mixed)", amt:20, u:"mg", vol:null, src:"stated Nov 2026",
+   warn:"Powder. Mix with the full 20 mL of diluent for 1 mg/mL, then work the volume yourself." },
+ { d:"Lidocaine 2% 100 mg / 5 mL (20 mg/mL)", amt:100, u:"mg", vol:5, src:"stated Nov 2026",
+   warn:"TWO LIDOCAINE STRENGTHS ARE RECORDED: 2% at 20 mg/mL here and 1% at 10 mg/mL below. Read the vial before you draw." },
+ { d:"Lidocaine 1% 100 mg / 10 mL (10 mg/mL)", amt:100, u:"mg", vol:10, src:"stated Nov 2026",
+   warn:"TWO LIDOCAINE STRENGTHS ARE RECORDED: this one and 2% at 20 mg/mL above. Read the vial before you draw." },
  { d:"Sodium bicarbonate 4.2% 2.5 mEq / 5 mL", amt:2.5, u:"mEq", vol:5, src:"TS North 18 Oct 2026" },
  { d:"Sodium bicarbonate 8.4% 50 mEq / 50 mL", amt:50, u:"mEq", vol:50, src:"TS North 18 Oct 2026" },
  { d:"Solu-Medrol 125 mg vial",           amt:125,  u:"mg",  vol:null, src:"TS North 18 Oct 2026",
