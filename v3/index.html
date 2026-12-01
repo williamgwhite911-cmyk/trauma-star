@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MCFR Protocols 2025</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#b91c1c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MCFR Protocols">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header id="top">
+  <div class="brand"><span class="hl"><img id="hlogo" alt="MCFR"></span><div><b>MCFR EMS Protocols</b><small>2025 · V42</small></div></div>
+  <div class="search"><input id="q" type="search" placeholder="Search drugs, protocols, topics…" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="qc" aria-label="Clear search">✕</button></div>
+  <div class="wbar">
+    <label>lb<input id="lb" inputmode="decimal" type="number" step="any" min="0" placeholder="lb"></label>
+    <span class="eq">⇄</span>
+    <label>kg<input id="kg" inputmode="decimal" type="number" step="any" min="0" placeholder="kg"></label>
+    <div class="seg"><button id="mAdult">Adult</button><button id="mPeds">Peds</button></div>
+    <button id="wClear" aria-label="Clear weight">Clear</button>
+  </div>
+  <div class="hbar">
+    <label>ht<input id="hdft" inputmode="decimal" type="number" placeholder="ft"></label><label><input id="hdin" inputmode="decimal" type="number" placeholder="in"></label>
+    <button id="hM" data-s="M">Male</button><button id="hF" data-s="F">Female</button>
+    <button id="stdM" class="std" title="Standard male 5′9″">Std M<small>5′9″</small></button><button id="stdF" class="std" title="Standard female 5′2″">Std F<small>5′2″</small></button>
+  </div>
+  <div id="agebar" hidden><label>Age <select id="age"><option value="">— select age —</option><option value="nb:3.5">Newborn (3.5 kg)</option><optgroup label="Infants (months)"><option value="m1:4.5">1 month (≈4.5 kg)</option><option value="m2:5">2 months (5 kg)</option><option value="m3:5.5">3 months (≈5.5 kg)</option><option value="m4:6">4 months (6 kg)</option><option value="m5:7">5 months (≈7 kg)</option><option value="m6:8">6 months (8 kg)</option><option value="m7:8.5">7 months (≈8.5 kg)</option><option value="m8:8.5">8 months (≈8.5 kg)</option><option value="m9:9">9 months (≈9 kg)</option><option value="m10:9.5">10 months (≈9.5 kg)</option><option value="m11:9.5">11 months (≈9.5 kg)</option></optgroup><optgroup label="Children (years)"><option value="y1:10">1 year (10 kg)</option><option value="y2:12">2 years (12 kg)</option><option value="y3:13.5">3 years (≈13.5 kg)</option><option value="y4:15">4 years (15 kg)</option><option value="y5:17.5">5 years (≈17.5 kg)</option><option value="y6:20">6 years (20 kg)</option><option value="y7:22.5">7 years (≈22.5 kg)</option><option value="y8:25">8 years (25 kg)</option><option value="y9:30">9 years (≈30 kg)</option><option value="y10:35">10 years (35 kg)</option><option value="y11:38">11 years (≈38 kg)</option><option value="y12:40">12 years (≈40 kg)</option></optgroup></select></label><span id="agenote"></span></div>
+  <div id="cband" hidden></div>
+</header>
+<main id="view"></main>
+<nav id="nav">
+  <a href="#/" data-k="p">Protocols</a>
+  <a href="#/intub" data-k="t">Intubation</a>
+  <a href="#/f" data-k="f">Formulary</a>
+  <a href="#/algo" data-k="a">Algorithms</a>
+  <a href="#/info" data-k="i">Info</a>
+</nav>
+<script src="data.js"></script>
+<script src="meds.js"></script>
+<script src="formulary.js"></script>
+<script src="burn.js"></script>
+<script src="app.js"></script>
+</body></html>
