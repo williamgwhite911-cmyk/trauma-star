@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Supply Scan">
+<meta name="theme-color" content="#0f2a43">
+<title>Trauma Star Supply Scanner</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--navy:#0f2a43;--bg:#eef2f6;--card:#fff;--ink:#14202b;--mute:#5f6b7a;--ok:#1b873f;--soon:#d98200;--exp:#c62828;--unk:#5f6b7a;--line:#d5dde6}
+*{box-sizing:border-box}
+html{font-size:18px}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%}
+header{background:var(--navy);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+header h1{font-size:1.05rem;margin:0;flex:1;min-width:150px}
+.pill{border:0;border-radius:99px;padding:6px 12px;font-size:.8rem;font-weight:700;background:#2e7d32;color:#fff;cursor:pointer}
+.pill.off{background:#b26a00}.pill.bad{background:#b71c1c}
+#who{font-size:.85rem;display:flex;gap:8px;align-items:center}
+#who button{background:#ffffff22;color:#fff;border:1px solid #ffffff55;border-radius:8px;padding:6px 10px;font-size:.8rem}
+#scanbar{position:sticky;top:54px;z-index:15;background:#fff;border-bottom:2px solid var(--navy);padding:8px 16px;display:flex;gap:10px;align-items:center}
+#scanbar label{font-weight:700;font-size:.8rem;color:var(--navy);white-space:nowrap}
+#scan{flex:1;font-size:1.2rem;padding:10px 12px;border:2px solid var(--navy);border-radius:10px;min-width:0}
+#kbd{font-size:.8rem;border:1px solid var(--line);background:#f4f7fa;border-radius:8px;padding:10px}
+main{max-width:980px;margin:0 auto;padding:16px}
+.card{background:var(--card);border-radius:16px;padding:20px;box-shadow:0 1px 4px #0001;margin-bottom:14px}
+.hero{text-align:center;padding:40px 20px}.hero h1{font-size:2rem;margin:.2em 0}
+.msg{min-height:1.6em;font-weight:700;color:var(--exp);margin-top:12px}
+.foot{color:var(--mute);font-size:.8rem;text-align:center}.foot a{color:var(--navy)}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:22px;font-size:1.3rem;font-weight:800;color:#fff;background:var(--navy);margin:10px 0;cursor:pointer;text-align:left}
+.btn small{display:block;font-weight:500;opacity:.85;font-size:.8rem;margin-top:4px}
+.btn.alt{background:#37566f}.btn.ghost{background:#fff;color:var(--navy);border:2px solid var(--navy)}
+.sm{display:inline-block;border:1px solid var(--line);background:#f4f7fa;border-radius:10px;padding:10px 14px;font-size:.85rem;font-weight:700;color:var(--navy);cursor:pointer}
+.sm.pri{background:var(--navy);color:#fff;border-color:var(--navy)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.acbtn{border:0;border-radius:16px;padding:22px 10px;color:#fff;cursor:pointer;background:var(--c)}
+.acbtn b{display:block;font-size:3.6rem;line-height:1;font-weight:900}.acbtn span{font-size:.85rem;opacity:.9}
+input[type=text],input[type=number]{font-size:1rem;padding:10px;border:2px solid var(--line);border-radius:10px;width:100%}
+.strip{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.strip .chip{background:var(--c,#37566f);color:#fff;border-radius:10px;padding:6px 14px;font-size:1.3rem;font-weight:900}
+.strip .sp{flex:1}
+.result{background:#fff;border-radius:16px;padding:18px 20px;border-left:18px solid var(--ac,#37566f);box-shadow:0 1px 6px #0002;margin-bottom:14px}
+.result .lab{font-size:.8rem;font-weight:700;color:var(--mute);letter-spacing:.08em}
+.ac-big{font-size:clamp(90px,24vw,230px);font-weight:900;line-height:1;color:var(--ac);letter-spacing:.02em}
+.ac-name{font-size:1rem;color:var(--mute);margin-bottom:8px}
+.item{font-size:1.6rem;font-weight:700;margin:6px 0}
+.exp{font-size:1rem;margin:4px 0}.exp strong{font-size:2.4rem;font-weight:900}
+.meta{font-size:.8rem;color:var(--mute)}
+.banner{margin-top:12px;padding:14px;border-radius:10px;font-size:1.4rem;font-weight:800;color:#fff}
+.s-ok .banner{background:var(--ok)}.s-soon .banner{background:var(--soon)}.s-exp .banner{background:var(--exp)}.s-unk .banner{background:var(--unk)}
+.s-soon,.s-exp{animation:pulse .9s ease-in-out 3}
+@keyframes pulse{50%{box-shadow:0 0 0 10px #c6282833}}
+.recent{width:100%;border-collapse:collapse;font-size:.85rem}
+.recent td{padding:8px 6px;border-bottom:1px solid var(--line)}
+.tag{display:inline-block;border-radius:6px;padding:2px 8px;color:#fff;font-size:.75rem;font-weight:700}
+.tag.ok{background:var(--ok)}.tag.expiring_30{background:var(--soon)}.tag.expired{background:var(--exp)}.tag.unknown{background:var(--unk)}
+.row{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.row .rn{flex:1;min-width:0}.row .rn b{font-size:.95rem}.row small{display:block;color:var(--mute);font-size:.75rem}
+.row.noexp{background:#fff8e1}
+.row .q{display:flex;gap:6px;align-items:center}.row .q input{width:70px;text-align:center}
+.row .q button{width:44px;height:44px;font-size:1.3rem;border-radius:10px;border:1px solid var(--line);background:#f4f7fa}
+.opt{padding:12px;border:1px solid var(--line);border-radius:10px;margin:6px 0;background:#fff;display:block;width:100%;text-align:left;font-size:.95rem;cursor:pointer}
+.opt small{color:var(--mute)}.opt.has{opacity:.7}
+code{background:#eef2f6;padding:2px 6px;border-radius:6px;word-break:break-all;font-size:.8rem}
+.grp{font-size:.8rem;font-weight:800;color:var(--mute);letter-spacing:.06em;margin:16px 0 4px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#14202b;color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .25s;z-index:50;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+dialog{border:0;border-radius:16px;padding:20px;max-width:560px;width:92vw}
+dialog::backdrop{background:#0008}
+</style>
+</head>
+<body>
+<header>
+  <h1>Trauma Star Supply Scanner</h1>
+  <button class="pill" id="pill" type="button">Online</button>
+  <div id="who"></div>
+</header>
+<div id="scanbar" hidden>
+  <label id="scanlabel" for="scan"></label>
+  <input id="scan" type="text" inputmode="none" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+  <button id="kbd" type="button" title="Show on-screen keyboard">Keyboard</button>
+</div>
+<main id="app"></main>
+<div id="toast"></div>
+<dialog id="dlg"></dialog>
+
+<script>
+//#logic-start
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const pad=n=>String(n).padStart(2,'0');
+const isoEnd=(y,m)=>`${y}-${pad(m)}-${pad(new Date(y,m,0).getDate())}`;
+const todayISO=(d=new Date())=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+// Expiration counts through the END of the month shown on the label.
+function statusFor(iso,now=new Date()){
+  if(!iso) return 'unknown';
+  if(iso<todayISO(now)) return 'expired';
+  const lim=new Date(now.getFullYear(),now.getMonth(),now.getDate()+30);
+  return iso<=todayISO(lim)?'expiring_30':'ok';
+}
+function fmtMonth(iso){if(!iso)return '—';const [y,m]=iso.split('-');return `${MON[+m-1]} ${y}`}
+function fmtFull(iso){const [y,m,d]=iso.split('-');return `${MON[+m-1]} ${+d}, ${y}`}
+function parseMonthInput(s){
+  const m=String(s||'').trim().match(/^(\d{1,2})\s*[\/\-. ]?\s*(\d{4}|\d{2})$/);
+  if(!m) return null;
+  let mo=+m[1],y=+m[2]; if(y<100)y+=2000;
+  if(mo<1||mo>12) return null;
+  return isoEnd(y,mo);
+}
+const GS='\x1d';
+const FIXED={'00':18,'01':14,'02':14,'11':6,'12':6,'13':6,'15':6,'16':6,'17':6,'20':2};
+const VARI={'10':20,'21':20,'22':20,'30':8,'37':8,'91':90,'92':90,'93':90,'94':90,'95':90,'96':90,'97':90,'98':90,'99':90,'240':30,'241':30};
+function cleanScan(v){
+  let s=String(v==null?'':v).replace(/^\][A-Za-z][0-9A-Za-z]/,'');
+  s=s.replace(/[\x00-\x1c\x1e-\x1f\x7f]/g,'').trim();
+  // Some scans arrive read twice back to back; collapse exact repeats.
+  for(const k of [2,3,4]){
+    if(s.length%k===0){const p=s.slice(0,s.length/k); if(p.length>=6&&p.repeat(k)===s){s=p;break;}}
+  }
+  return s;
+}
+function parseGS1(s){
+  const out={};let i=0;
+  while(i<s.length){
+    if(s[i]===GS){i++;continue;}
+    const a2=s.substr(i,2),a3=s.substr(i,3);
+    if(FIXED[a2]){
+      const L=FIXED[a2],v=s.substr(i+2,L);
+      if(v.length<L||!/^\d+$/.test(v)) return null;
+      out[a2]=v;i+=2+L;continue;
+    }
+    const ai=VARI[a2]?a2:(VARI[a3]?a3:null);
+    if(!ai) return out['01']?out:null;
+    const rest=s.slice(i+ai.length),g=rest.indexOf(GS);
+    let v;
+    if(g>=0){v=rest.slice(0,g);i+=ai.length+g+1;}
+    else{
+      v=rest;i=s.length;
+      // No group separator came through: peel a trailing expiry (17/15 + YYMMDD) off the lot.
+      if((ai==='10'||ai==='21')&&!out['17']&&!out['15']&&v.length>8){
+        const t=v.slice(-8),mm=+t.substr(4,2);
+        if(/^(17|15)\d{6}$/.test(t)&&mm>=1&&mm<=12){out[t.slice(0,2)]=t.slice(2);v=v.slice(0,-8);}
+      }
+    }
+    out[ai]=v.slice(0,VARI[ai]);
+  }
+  return out['01']?out:null;
+}
+function parseScan(v){
+  const c=cleanScan(v),g=parseGS1(c);
+  const p={raw:c.replace(/\x1d/g,''),gtin:null,lot:null,exp:null,isGS1:false};
+  if(g){
+    p.isGS1=true;p.gtin=g['01'];p.lot=g['10']||null;
+    const d=g['17']||g['15'];
+    if(d){const mm=+d.slice(2,4);if(mm>=1&&mm<=12)p.exp=isoEnd(2000+(+d.slice(0,2)),mm);}
+  }
+  return p;
+}
+const strip0=d=>d.replace(/^0+/,'')||'0';
+// An item's barcode field can hold several codes separated by commas.
+function buildIndex(items){
+  const codes=new Map(),sheets=new Map();
+  for(const it of items){
+    if(it.sheet_code) sheets.set(String(it.sheet_code).toUpperCase(),it);
+    if(!it.barcode) continue;
+    for(const tok of String(it.barcode).split(/[,;\s]+/)){
+      if(!tok) continue;
+      if(!codes.has(tok.toUpperCase())) codes.set(tok.toUpperCase(),it);
+      if(/^\d+$/.test(tok)){
+        const k='N'+strip0(tok); if(!codes.has(k)) codes.set(k,it);
+        if(tok.length>14){const k2='N'+strip0(tok.slice(0,14)); if(!codes.has(k2)) codes.set(k2,it);}
+      }
+    }
+  }
+  return {codes,sheets};
+}
+function lookupItem(ix,p){
+  if(/^S\d{3}$/i.test(p.raw)&&ix.sheets.has(p.raw.toUpperCase())) return ix.sheets.get(p.raw.toUpperCase());
+  const keys=[];
+  if(p.gtin) keys.push('N'+strip0(p.gtin));
+  if(/^\d+$/.test(p.raw)){
+    keys.push('N'+strip0(p.raw));
+    if(p.raw.startsWith('01')&&p.raw.length>=16) keys.push('N'+strip0(p.raw.slice(2,16)));
+  }
+  keys.push(p.raw.toUpperCase());
+  for(const k of keys) if(ix.codes.has(k)) return ix.codes.get(k);
+  return null;
+}
+// The key to remember for a scan: GS1 gets its 14-digit item code, everything else its raw text.
+const learnKey=p=>p.isGS1&&p.gtin?p.gtin:p.raw;
+//#logic-end
+
+/* ---------- configuration ---------- */
+const SB_URL='https://rlsbxdksztwezncpbdgu.supabase.co';
+const SB_KEY='sb_publishable_798drsbCQ24u26I4-AS9_g_jGOYh4VS';
+const DB_LINK='https://supabase.com/dashboard/project/rlsbxdksztwezncpbdgu/editor';
+const IDLE_MS=5*60*1000;
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+          set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},
+          del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const S={user:null,mode:null,items:ls.get('ts_items',[]),aircraft:ls.get('ts_aircraft',[]),ix:null,ac:null,mission:'',
+         recent:[],sent:{},pending:null,count:null,loc:null,online:navigator.onLine,last:Date.now(),lastRaw:'',lastAt:0,flushing:false};
+S.ix=buildIndex(S.items);
+
+function toast(m,ms=2600){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),ms)}
+function render(h){$('#app').innerHTML=h;window.scrollTo(0,0)}
+
+/* ---------- sound ---------- */
+let actx;
+function tone(f,d,type='sine',v=.25,at=0){
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==='suspended')actx.resume();
+    const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime+at;
+    o.type=type;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(actx.destination);
+    o.start(t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.stop(t+d+.02);
+  }catch(e){}
+}
+const snd={ok:()=>tone(1250,.09),soon:()=>{tone(820,.14,'square',.2);tone(820,.14,'square',.2,.2)},
+           bad:()=>tone(200,.6,'sawtooth',.3),unk:()=>tone(520,.22,'triangle')};
+
+/* ---------- network + offline queue ---------- */
+async function http(path,{method='GET',body,headers={}}={}){
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),8000);
+  try{
+    const r=await fetch(SB_URL+path,{method,headers:{apikey:SB_KEY,'Content-Type':'application/json',...headers},
+                                      body:body!==undefined?JSON.stringify(body):undefined,signal:ctl.signal});
+    S.online=true;pill();return r;
+  }catch(e){S.online=false;pill();throw e}
+  finally{clearTimeout(t)}
+}
+const post=(table,body)=>({k:'post',table,body});
+const rpcJob=(fn,args)=>({k:'rpc',fn,args});
+function enqueue(job){const q=ls.get('ts_queue',[]);q.push(job);ls.set('ts_queue',q);pill();flush()}
+function run(j){
+  return j.k==='post'?http('/rest/v1/'+j.table,{method:'POST',body:j.body,headers:{Prefer:'return=minimal'}})
+                     :http('/rest/v1/rpc/'+j.fn,{method:'POST',body:j.args});
+}
+async function flush(){
+  if(S.flushing)return;S.flushing=true;
+  try{
+    while(true){
+      const q=ls.get('ts_queue',[]);if(!q.length)break;
+      let r;try{r=await run(q[0])}catch(e){break}
+      if(r.ok||(r.status>=400&&r.status<500)){
+        if(!r.ok){const rj=ls.get('ts_rejected',[]);rj.push({job:q[0],status:r.status,msg:(await r.text()).slice(0,300),at:new Date().toISOString()});ls.set('ts_rejected',rj)}
+        const q2=ls.get('ts_queue',[]);q2.shift();ls.set('ts_queue',q2);
+      }else break; // server trouble: keep it and try again later
+    }
+  }finally{S.flushing=false;pill()}
+}
+function pill(){
+  const q=ls.get('ts_queue',[]).length,rj=ls.get('ts_rejected',[]).length,b=$('#pill');
+  b.textContent=(S.online?'Online':'Offline')+(q?` · ${q} waiting`:'')+(rj?` · ${rj} rejected`:'');
+  b.className='pill'+(rj?' bad':(S.online&&!q?'':' off'));
+}
+$('#pill').onclick=()=>{
+  const q=ls.get('ts_queue',[]),rj=ls.get('ts_rejected',[]);
+  $('#dlg').innerHTML=`<h2 style="margin-top:0">Upload status</h2>
+   <p>${S.online?'Connected.':'No connection right now.'} <b>${q.length}</b> item(s) waiting to upload${q.length?' — they send automatically when you are back online.':'.'}</p>
+   ${rj.length?`<p><b>${rj.length} rejected by the database:</b></p>${rj.slice(-5).map(x=>`<p class="meta">${esc(x.job.table||x.job.fn)} — ${x.status}: ${esc(x.msg)}</p>`).join('')}<button class="sm" id="clrrej">Clear rejected list</button>`:''}
+   <p style="text-align:right"><button class="sm pri" id="dlgx">Close</button></p>`;
+  $('#dlg').showModal();$('#dlgx').onclick=()=>$('#dlg').close();
+  const c=$('#clrrej');if(c)c.onclick=()=>{ls.del('ts_rejected');pill();$('#dlg').close()};
+  flush();
+};
+
+/* ---------- reference data ---------- */
+function prepAircraft(list){
+  const base=a=>/^base/i.test(a.notes||''),order=['RR','FK','LK'];
+  const rank=a=>order.indexOf(a.tail)<0?99:order.indexOf(a.tail);
+  const air=list.filter(a=>!base(a)).sort((a,b)=>rank(a)-rank(b)||a.tail.localeCompare(b.tail));
+  const bases=list.filter(base);
+  const pal=['#1565c0','#6a1b9a','#00796b','#ad1457'];
+  air.forEach((a,i)=>{a.color=pal[i%pal.length];a.label=a.notes||''});
+  bases.forEach(a=>{a.color='#455a64';a.label=(a.notes||'').replace(/^base:\s*/i,'Base — ')});
+  return [...air,...bases];
+}
+if(S.aircraft.length)S.aircraft=prepAircraft(S.aircraft);
+async function refreshData(){
+  if(ls.get('ts_queue',[]).length)return;
+  try{
+    const [ri,ra]=await Promise.all([
+      http('/rest/v1/items?select=name,sub_container,par_level,barcode,earliest_expiration,sheet_code&order=name&limit=2000'),
+      http('/rest/v1/aircraft?select=tail,notes&order=tail')]);
+    if(ri.ok&&ra.ok){
+      S.items=await ri.json();S.aircraft=prepAircraft(await ra.json());
+      ls.set('ts_items',S.items);ls.set('ts_aircraft',S.aircraft);S.ix=buildIndex(S.items);
+    }
+  }catch(e){}
+}
+
+/* ---------- scan bar ---------- */
+function setScan(mode,label,ph){
+  S.mode=mode;const bar=$('#scanbar');
+  if(!mode){bar.hidden=true;return}
+  bar.hidden=false;$('#scanlabel').textContent=label;$('#scan').placeholder=ph;
+  setTimeout(()=>$('#scan').focus({preventScroll:true}),40);
+}
+$('#scan').addEventListener('keydown',e=>{
+  if(e.key==='Enter'){e.preventDefault();const v=e.target.value;e.target.value='';onScan(v)}
+});
+$('#kbd').onclick=()=>{const s=$('#scan');s.inputMode=s.inputMode==='none'?'text':'none';s.blur();s.focus()};
+setInterval(()=>{ // keep the scanner's typing landing in the scan box
+  const a=document.activeElement;
+  if(!$('#scanbar').hidden&&!$('#dlg').open&&a!==$('#scan')&&!(a&&a.dataset&&a.dataset.keep!==undefined))$('#scan').focus({preventScroll:true});
+},700);
+['keydown','click','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{S.last=Date.now();try{if(actx&&actx.state==='suspended')actx.resume()}catch(e){}},{passive:true}));
+setInterval(()=>{if(S.user&&Date.now()-S.last>IDLE_MS)signOut(true)},20000);
+
+function onScan(v){
+  v=String(v||'').trim();if(!v)return;
+  const now=Date.now();
+  if(v===S.lastRaw&&now-S.lastAt<600)return; // trigger bounce
+  S.lastRaw=v;S.lastAt=now;S.last=now;
+  if(S.mode==='badge')return signIn(v);
+  if(S.mode==='checkout'||S.mode==='count')return itemScan(v);
+}
+
+/* ---------- sign in ---------- */
+function header(){
+  $('#who').innerHTML=S.user?`<span>${esc(S.user.name||S.user.call)} (${esc(S.user.call)})</span><button id="so" type="button">Sign out</button>`:'';
+  const b=$('#so');if(b)b.onclick=()=>signOut();
+}
+function signOut(auto){
+  S.user=null;S.ac=null;S.pending=null;S.recent=[];S.sent={};
+  screenBadge();if(auto)toast('Signed out after 5 minutes of no activity');
+}
+function screenBadge(){
+  S.user=null;header();
+  render(`<div class="card hero"><h1>Scan your badge</h1>
+    <p>Hold the scanner on your badge barcode, or type your employee number and press Enter.</p>
+    <div id="msg" class="msg"></div></div>
+    <p class="foot"><a href="${DB_LINK}" target="_blank" rel="noopener">Open database (admin)</a> · ${S.items.length} items loaded · ${S.items.filter(i=>i.barcode).length} with a barcode on file</p>`);
+  setScan('badge','Employee number','Scan badge or type number, then Enter');
+  refreshData();
+}
+async function signIn(raw){
+  const code=raw.toUpperCase().replace(/[^A-Z0-9]/g,'');if(!code)return;
+  const cache=ls.get('ts_badges',{});let name=null,known=false;
+  try{
+    const r=await http('/rest/v1/rpc/sign_in',{method:'POST',body:{p_call:code}});
+    if(!r.ok)throw new Error('http '+r.status);
+    name=await r.json();known=!!name;
+    if(known){cache[code]=name;ls.set('ts_badges',cache)}
+  }catch(e){
+    if(cache[code]){name=cache[code];known=true;toast('Offline — signed in from this device\'s saved badges')}
+    else{$('#msg').textContent='Cannot reach the database, and this badge has not signed in on this device before.';snd.bad();return}
+  }
+  if(!known){$('#msg').textContent='Badge not found: '+code;snd.bad();return}
+  S.user={call:code,name};snd.ok();header();screenHome();
+}
+
+/* ---------- home ---------- */
+function screenHome(){
+  S.mode=null;S.pending=null;
+  const saved=ls.get('ts_count',null);
+  render(`<div class="card"><h2 style="margin:0 0 4px">Hello, ${esc((S.user.name||S.user.call).split(' ')[0])}</h2><p class="meta" style="margin:0">What are you doing?</p></div>
+   <button class="btn" data-a="startCheckout">Check out supplies to an aircraft<small>Pick the aircraft, then scan each item as it leaves the closet</small></button>
+   <button class="btn alt" data-a="startCount">Monthly inventory count<small>${saved?`Unfinished count at ${esc(saved.locLabel||saved.loc)} — you can resume it`:'Scan every item to count it and confirm expiration dates'}</small></button>`);
+  setScan(null);
+}
+
+/* ---------- checkout ---------- */
+function screenPick(){
+  S.mode=null;
+  render(`<div class="card"><h2 style="margin:0 0 8px">Which aircraft are these items going to?</h2>
+    <label class="meta">Mission number (optional)</label>
+    <input type="text" id="mission" data-keep placeholder="Leave blank to skip" value="${esc(S.mission)}" autocomplete="off"></div>
+    <div class="grid">${S.aircraft.map(a=>`<button class="acbtn" data-a="pickAircraft" data-t="${esc(a.tail)}" style="--c:${a.color}"><b>${esc(a.tail)}</b><span>${esc(a.label)}</span></button>`).join('')}</div>
+    <p style="margin-top:16px"><button class="sm" data-a="goHome">Back</button></p>`);
+  setScan(null);
+}
+function screenCheckout(){
+  const a=S.ac;
+  render(`<div class="strip"><span class="chip" style="--c:${a.color}">${esc(a.tail)}</span>
+      <span class="meta">${S.mission?'Mission '+esc(S.mission)+' · ':''}<b id="sentn">${S.sent[a.tail]||0}</b> scanned to ${esc(a.tail)} this session</span>
+      <span class="sp"></span><button class="sm" data-a="pickAgain">Change aircraft</button><button class="sm pri" data-a="goHome">Done</button></div>
+    <div id="panel"></div>
+    <div class="card"><b>Recent scans</b><table class="recent" id="recent"></table></div>`);
+  setScan('checkout','Scan item','Scan each item, one at a time');
+  panelReady();drawRecent();
+}
+function panelReady(){
+  const a=S.ac;
+  $('#panel').innerHTML=`<div class="result s-unk" style="--ac:${a.color}"><div class="lab">SENDING TO</div><div class="ac-big">${esc(a.tail)}</div>
+    <div class="ac-name">${esc(a.label)}</div><div class="item" style="color:var(--mute)">Ready — scan an item</div></div>`;
+}
+function drawRecent(){
+  $('#recent').innerHTML=S.recent.length?S.recent.map(r=>`<tr><td class="meta">${r.t}</td><td><b>${esc(r.tail)}</b></td><td>${esc(r.name)}</td><td>${r.exp?fmtMonth(r.exp):'—'}</td><td><span class="tag ${r.status}">${({ok:'OK',expiring_30:'≤30 DAYS',expired:'EXPIRED',unknown:'NO DATE'})[r.status]}</span></td></tr>`).join(''):'<tr><td class="meta">Nothing scanned yet.</td></tr>';
+}
+const timeNow=()=>new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+
+/* ---------- scanning (shared) ---------- */
+function itemScan(v){
+  if(S.pending)resolvePending(false);
+  const p=parseScan(v);if(!p.raw)return;
+  const it=lookupItem(S.ix,p);
+  if(!it){S.pending={p};showUnknown();snd.unk();return}
+  S.mode==='checkout'?checkoutItem(p,it):countItem(p,it);
+}
+function showUnknown(){
+  const p=S.pending.p;
+  const h=`<div class="result s-unk" style="--ac:#5f6b7a"><div class="item">Barcode not recognized yet</div>
+    <p class="meta">Scanned: <code>${esc(p.raw)}</code></p>
+    <p>Find the item below to link this barcode to it. The system remembers it for everyone from now on.</p>
+    <input type="text" id="learnq" data-keep placeholder="Type item name or S-code" autocomplete="off">
+    <div id="learnlist"></div>
+    <p><button class="sm" data-a="skipPending">${S.mode==='checkout'?'Log as unidentified item':'Skip this scan'}</button></p></div>`;
+  $('#panel').innerHTML=h;
+  $('#learnq').addEventListener('input',e=>drawMatches(e.target.value,'learnlist','learn'));
+  drawMatches('','learnlist','learn');
+  setTimeout(()=>{const q=$('#learnq');if(q)q.focus({preventScroll:true})},60);
+}
+function search(q,n=8){
+  const t=String(q||'').toLowerCase().split(/\s+/).filter(Boolean);
+  let r=S.items.filter(i=>!t.length||t.every(w=>(i.name+' '+(i.sheet_code||'')).toLowerCase().includes(w)));
+  r.sort((a,b)=>(!!a.barcode-!!b.barcode)||a.name.localeCompare(b.name));
+  return r.slice(0,n);
+}
+function drawMatches(q,target,act){
+  $('#'+target).innerHTML=search(q).map(i=>`<button class="opt ${i.barcode?'has':''}" data-a="${act}" data-n="${encodeURIComponent(i.name)}"><b>${esc(i.name)}</b><br><small>${esc(i.sub_container||'')} · ${esc(i.sheet_code||'')}${i.barcode&&act==='learn'?' · already has a barcode (this one gets added)':''}</small></button>`).join('')||'<p class="meta">No match.</p>';
+}
+function learn(name){
+  const it=S.items.find(i=>i.name===name),p=S.pending&&S.pending.p;if(!it||!p)return;
+  const key=learnKey(p);
+  const combined=it.barcode?(it.barcode.split(/[,;\s]+/).includes(key)?it.barcode:it.barcode+','+key):key;
+  it.barcode=combined;ls.set('ts_items',S.items);S.ix=buildIndex(S.items);
+  enqueue(rpcJob('learn_barcode',{p_item:name,p_key:combined}));
+  S.pending=null;toast('Linked to '+name);
+  S.mode==='checkout'?checkoutItem(p,it):countItem(p,it);
+}
+function resolvePending(){ // a new scan arrived, or Skip was tapped, with this one unresolved
+  const p=S.pending&&S.pending.p;S.pending=null;if(!p)return;
+  if(S.mode==='checkout'){
+    enqueue(post('checkout_log',{call_number:S.user.call,aircraft:S.ac.tail,item_name:null,raw_scan:p.raw,lot:p.lot,expiration_date:p.exp,expiry_status:statusFor(p.exp),mission_number:S.mission||null,action:'checkout'}));
+    S.recent.unshift({t:timeNow(),tail:S.ac.tail,name:'Unidentified: '+p.raw.slice(0,24),exp:p.exp,status:statusFor(p.exp)});S.recent=S.recent.slice(0,10);
+    S.sent[S.ac.tail]=(S.sent[S.ac.tail]||0)+1;
+    toast('Logged as unidentified item');drawRecent();const n=$('#sentn');if(n)n.textContent=S.sent[S.ac.tail];
+  }else if(S.count){S.count.unid.push(p.raw);saveCountLocal();drawCount()}
+}
+
+/* ---------- checkout scan ---------- */
+function checkoutItem(p,it){
+  let exp=p.exp,src='scan';
+  if(!exp&&it.earliest_expiration){exp=it.earliest_expiration;src='record'}
+  const st=statusFor(exp),a=S.ac;
+  enqueue(post('checkout_log',{call_number:S.user.call,aircraft:a.tail,item_name:it.name,raw_scan:p.raw,lot:p.lot,expiration_date:exp,expiry_status:st,mission_number:S.mission||null,action:'checkout'}));
+  S.sent[a.tail]=(S.sent[a.tail]||0)+1;
+  S.recent.unshift({t:timeNow(),tail:a.tail,name:it.name,exp,status:st});S.recent=S.recent.slice(0,10);
+  const cls={ok:'s-ok',expiring_30:'s-soon',expired:'s-exp',unknown:'s-unk'}[st];
+  const ban={ok:'OK',expiring_30:'EXPIRES WITHIN 30 DAYS',expired:'EXPIRED — flagged, not blocked. Use only if there is no alternative.',unknown:'NO EXPIRATION DATE FOUND'}[st];
+  $('#panel').innerHTML=`<div class="result ${cls}" style="--ac:${a.color}"><div class="lab">SENDING TO</div><div class="ac-big">${esc(a.tail)}</div>
+    <div class="ac-name">${esc(a.label)}</div><div class="item">${esc(it.name)}</div>
+    <div class="exp">${exp?`<strong>Exp ${fmtMonth(exp)}</strong> (good through ${fmtFull(exp)})${src==='record'?' · date from item record':''}`:'<strong>No expiration date</strong>'}</div>
+    <div class="meta">${p.lot?'Lot '+esc(p.lot):''}</div><div class="banner">${ban}</div>
+    ${st==='unknown'?`<p style="margin:12px 0 4px"><b>Enter this item's expiration once</b> (month and year, like 03/28):</p>
+      <div style="display:flex;gap:8px"><input type="text" id="expin" data-keep placeholder="MM/YY" style="max-width:160px"><button class="sm pri" data-a="saveExp" data-n="${encodeURIComponent(it.name)}">Save</button></div>`:''}</div>`;
+  ({ok:snd.ok,expiring_30:snd.soon,expired:snd.bad,unknown:snd.unk})[st]();
+  drawRecent();const n=$('#sentn');if(n)n.textContent=S.sent[a.tail];
+}
+function saveExp(name){
+  const iso=parseMonthInput($('#expin').value),it=S.items.find(i=>i.name===name);
+  if(!iso||!it){toast('Type month and year, like 03/28');return}
+  it.earliest_expiration=iso;ls.set('ts_items',S.items);
+  enqueue(rpcJob('set_item_expiration',{p_item:name,p_date:iso}));
+  toast(`Saved ${fmtMonth(iso)} for ${name}`);panelReady();
+}
+
+/* ---------- monthly count ---------- */
+const locLabel=l=>l==='CLOSET'?'Supply closet':l;
+function screenLoc(){
+  S.mode=null;
+  const saved=ls.get('ts_count',null);
+  const air=S.aircraft.filter(a=>!/^base/i.test(a.notes||'')),bases=S.aircraft.filter(a=>/^base/i.test(a.notes||''));
+  render(`<div class="card"><h2 style="margin:0">Monthly inventory count</h2><p class="meta" style="margin:4px 0 0">Where are you counting?</p></div>
+   ${saved?`<div class="card" style="border:2px solid var(--soon)"><b>Unfinished count: ${esc(saved.locLabel||saved.loc)}</b><p class="meta">${Object.keys(saved.rows).length} items · started ${new Date(saved.at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</p>
+     <button class="sm pri" data-a="resumeCount">Resume it</button> <button class="sm" data-a="discardCount">Discard it</button></div>`:''}
+   <button class="btn" data-a="pickLoc" data-l="CLOSET">Supply closet<small>Also refreshes each item's earliest expiration on file</small></button>
+   ${air.map(a=>`<div class="grp">${esc(a.tail)} ${esc(a.label)}</div><div class="grid">
+      <button class="btn alt" style="margin:0" data-a="pickLoc" data-l="${esc(a.tail)}">${esc(a.tail)} — aircraft</button>
+      ${[1,2,3].map(n=>`<button class="btn alt" style="margin:0" data-a="pickLoc" data-l="${esc(a.tail)} Shelf ${n}">${esc(a.tail)} cabinet shelf ${n}</button>`).join('')}</div>`).join('')}
+   ${bases.length?`<div class="grp">BASES</div><div class="grid">${bases.map(a=>`<button class="btn alt" style="margin:0" data-a="pickLoc" data-l="${esc(a.tail)}">${esc(a.tail)}<small>${esc(a.label)}</small></button>`).join('')}</div>`:''}
+   <p style="margin-top:16px"><button class="sm" data-a="goHome">Back</button></p>`);
+}
+function startCountAt(loc,existing){
+  S.loc=loc;S.count=existing||{loc,locLabel:locLabel(loc),rows:{},unid:[],at:Date.now(),seq:0};
+  S.count.locLabel=locLabel(loc);
+  render(`<div class="strip"><span class="chip">${esc(locLabel(loc))}</span><span class="meta" id="csum"></span><span class="sp"></span>
+     <button class="sm" data-a="goHome">Pause</button><button class="sm pri" data-a="finishCount">Finish &amp; save</button></div>
+    <div id="panel"></div>
+    <div class="card"><b>Item with no barcode, or it won't scan?</b> Add it here:
+      <input type="text" id="addq" data-keep placeholder="Type item name or S-code" autocomplete="off" style="margin-top:8px"><div id="addlist"></div></div>
+    <div class="card"><b>Counted so far</b><div id="rows"></div></div>
+    <details class="card"><summary><b id="uncsum">Not scanned yet</b></summary><div id="unc" class="meta"></div></details>`);
+  $('#addq').addEventListener('input',e=>{if(e.target.value.trim())drawMatches(e.target.value,'addlist','addItem');else $('#addlist').innerHTML=''});
+  setScan('count','Scan item','Scan each item — one scan per unit');
+  $('#panel').innerHTML=`<div class="result s-unk" style="--ac:#37566f"><div class="item" style="color:var(--mute)">Ready — scan items as fast as you like</div></div>`;
+  drawCount();
+}
+function saveCountLocal(){ls.set('ts_count',S.count)}
+function countRow(it){
+  const c=S.count;
+  return c.rows[it.name]||(c.rows[it.name]={item_name:it.name,qty:0,earliest_expiration:null,expired_count:0,soon_count:0,noexp:0,seq:0});
+}
+function countItem(p,it){
+  const e=countRow(it);e.qty++;e.seq=++S.count.seq;
+  let st='unknown';
+  if(p.exp){
+    st=statusFor(p.exp);
+    if(!e.earliest_expiration||p.exp<e.earliest_expiration)e.earliest_expiration=p.exp;
+    if(st==='expired')e.expired_count++;else if(st==='expiring_30')e.soon_count++;
+  }else e.noexp++;
+  saveCountLocal();
+  const cls={ok:'s-ok',expiring_30:'s-soon',expired:'s-exp',unknown:'s-unk'}[st];
+  $('#panel').innerHTML=`<div class="result ${cls}" style="--ac:#37566f"><div class="item">${esc(it.name)}</div>
+    <div class="exp"><strong>Count: ${e.qty}</strong> &nbsp; ${p.exp?`Exp ${fmtMonth(p.exp)}`:'<b>no expiration on this scan</b>'}</div>
+    <div class="banner">${({ok:'OK',expiring_30:'EXPIRES WITHIN 30 DAYS',expired:'EXPIRED',unknown:'COUNTED — NO EXPIRATION CAPTURED'})[st]}</div></div>`;
+  ({ok:snd.ok,expiring_30:snd.soon,expired:snd.bad,unknown:snd.unk})[st]();
+  drawCount();
+}
+function addItem(name){
+  const it=S.items.find(i=>i.name===name);if(!it)return;
+  const e=countRow(it);e.qty++;e.seq=++S.count.seq;saveCountLocal();
+  $('#addq').value='';$('#addlist').innerHTML='';toast(`${it.name}: ${e.qty}`);drawCount();
+  setTimeout(()=>{const q=$('#scan');if(q)q.focus({preventScroll:true})},50);
+}
+function drawCount(){
+  const rows=Object.values(S.count.rows).sort((a,b)=>b.seq-a.seq);
+  const units=rows.reduce((s,r)=>s+r.qty,0);
+  $('#csum').textContent=`${rows.length} items · ${units} units${S.count.unid.length?` · ${S.count.unid.length} unrecognized skipped`:''}`;
+  const parOf=n=>(S.items.find(i=>i.name===n)||{}).par_level;
+  $('#rows').innerHTML=rows.length?rows.map(r=>{
+    const enc=encodeURIComponent(r.item_name);
+    return `<div class="row ${!r.earliest_expiration?'noexp':''}"><div class="rn"><b>${esc(r.item_name)}</b>
+      <small>par ${parOf(r.item_name)==null?'—':parOf(r.item_name)} · ${r.earliest_expiration?'earliest '+fmtMonth(r.earliest_expiration):'no expiration yet'}${r.expired_count?` · <b style="color:var(--exp)">${r.expired_count} expired</b>`:''}${r.soon_count?` · <b style="color:var(--soon)">${r.soon_count} within 30 days</b>`:''}</small>
+      ${!r.earliest_expiration?`<input type="text" data-keep data-chg="rowExp" data-n="${enc}" placeholder="Expiration MM/YY" style="max-width:170px;margin-top:6px;padding:6px 8px">`:''}</div>
+      <div class="q"><button data-a="qd" data-n="${enc}" data-d="-1">−</button><input type="number" min="0" data-keep data-chg="qtyIn" data-n="${enc}" value="${r.qty}"><button data-a="qd" data-n="${enc}" data-d="1">+</button></div></div>`}).join(''):'<p class="meta">Nothing counted yet.</p>';
+  const seen=S.count.rows,un=S.items.filter(i=>!seen[i.name]);
+  $('#uncsum').textContent=`Not scanned yet (${un.length})`;
+  $('#unc').innerHTML=un.map(i=>`${esc(i.name)} <span class="meta">${esc(i.sheet_code||'')}</span>`).join('<br>');
+}
+function finishCount(){
+  const rows=Object.values(S.count.rows);
+  if(!rows.length){toast('Nothing counted yet');return}
+  const units=rows.reduce((s,r)=>s+r.qty,0),exp=rows.reduce((s,r)=>s+r.expired_count,0),soon=rows.reduce((s,r)=>s+r.soon_count,0),noexp=rows.filter(r=>r.qty>0&&!r.earliest_expiration).length;
+  $('#dlg').innerHTML=`<h2 style="margin-top:0">Save this count?</h2><p><b>${esc(locLabel(S.loc))}</b>: ${rows.length} items, ${units} units.</p>
+    <p>${exp?`<b style="color:var(--exp)">${exp} expired</b> · `:''}${soon?`<b style="color:var(--soon)">${soon} within 30 days</b> · `:''}${noexp} item(s) with no expiration captured.</p>
+    <p style="text-align:right"><button class="sm" id="dlgno">Keep counting</button> <button class="sm pri" id="dlgyes">Save count</button></p>`;
+  $('#dlg').showModal();
+  $('#dlgno').onclick=()=>$('#dlg').close();
+  $('#dlgyes').onclick=()=>{$('#dlg').close();commitCount()};
+}
+function commitCount(){
+  const rows=Object.values(S.count.rows).map(r=>({item_name:r.item_name,qty:r.qty,earliest_expiration:r.earliest_expiration,expired_count:r.expired_count,soon_count:r.soon_count}));
+  enqueue(rpcJob('save_inventory',{p_location:S.loc,p_call:S.user.call,p_rows:rows}));
+  const label=locLabel(S.loc),n=rows.length;
+  S.count=null;ls.del('ts_count');S.mode=null;setScan(null);
+  render(`<div class="card hero"><h1>Count saved</h1><p>${esc(label)}: ${n} items${S.online?'.':' — saved on this device, it uploads when you are back online.'}</p>
+    <button class="btn" data-a="startCount">Count another location</button><button class="btn ghost" data-a="goHome">Done</button></div>`);
+  snd.ok();
+}
+
+/* ---------- clicks and edits ---------- */
+const dec=s=>decodeURIComponent(s);
+const ACT={
+  goHome:()=>screenHome(),
+  startCheckout:()=>screenPick(),
+  pickAircraft:d=>{S.ac=S.aircraft.find(a=>a.tail===d.t);const m=$('#mission');S.mission=m?m.value.trim().toUpperCase():'';screenCheckout()},
+  pickAgain:()=>screenPick(),
+  startCount:()=>screenLoc(),
+  pickLoc:d=>startCountAt(d.l),
+  resumeCount:()=>{const sv=ls.get('ts_count',null);if(sv)startCountAt(sv.loc,sv)},
+  discardCount:()=>{ls.del('ts_count');screenLoc()},
+  learn:d=>learn(dec(d.n)),
+  skipPending:()=>{resolvePending();S.mode==='checkout'?panelReady():$('#panel').innerHTML=''},
+  saveExp:d=>saveExp(dec(d.n)),
+  qd:d=>{const r=S.count.rows[dec(d.n)];if(r){r.qty=Math.max(0,r.qty+ +d.d);saveCountLocal();drawCount()}},
+  addItem:d=>addItem(dec(d.n)),
+  finishCount:()=>finishCount()
+};
+$('#app').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&ACT[b.dataset.a])ACT[b.dataset.a](b.dataset,b)});
+$('#app').addEventListener('change',e=>{
+  const t=e.target,k=t.dataset&&t.dataset.chg;if(!k)return;
+  const r=S.count&&S.count.rows[dec(t.dataset.n)];if(!r)return;
+  if(k==='qtyIn'){r.qty=Math.max(0,parseInt(t.value,10)||0);saveCountLocal();drawCount()}
+  if(k==='rowExp'){const iso=parseMonthInput(t.value);if(iso){r.earliest_expiration=iso;saveCountLocal();drawCount()}else toast('Type month and year, like 03/28')}
+});
+window.addEventListener('online',()=>{S.online=true;pill();flush()});
+window.addEventListener('offline',()=>{S.online=false;pill()});
+setInterval(flush,15000);
+setInterval(()=>{if(!S.user)refreshData()},10*60*1000);
+
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+pill();screenBadge();flush();
+</script>
+</body>
+</html>
