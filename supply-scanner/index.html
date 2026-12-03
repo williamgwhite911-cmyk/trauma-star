@@ -441,7 +441,7 @@ function screenHome(){
 function screenPick(){
   S.mode=null;
   render(`<div class="card"><h2 style="margin:0 0 8px">Which aircraft are these items going to?</h2>
-    <label class="meta">Mission number (optional)</label>
+    <label class="meta">OCA (optional)</label>
     <input type="text" id="mission" data-keep placeholder="Leave blank to skip" value="${esc(S.mission)}" autocomplete="off"></div>
     <div class="grid">${S.aircraft.map(a=>`<button class="acbtn" data-a="pickAircraft" data-t="${esc(a.tail)}" style="--c:${a.color}"><b>${esc(a.tail)}</b><span>${esc(a.label)}</span></button>`).join('')}</div>
     <p style="margin-top:16px"><button class="sm" data-a="goHome">Back</button></p>`);
@@ -450,7 +450,7 @@ function screenPick(){
 function screenCheckout(){
   const a=S.ac;
   render(`<div class="strip"><span class="chip" style="--c:${a.color}">${esc(a.tail)}</span>
-      <span class="meta">${S.mission?'Mission '+esc(S.mission)+' · ':''}<b id="sentn">${S.sent[a.tail]||0}</b> scanned to ${esc(a.tail)} this session</span>
+      <span class="meta">${S.mission?'OCA '+esc(S.mission)+' · ':''}<b id="sentn">${S.sent[a.tail]||0}</b> scanned to ${esc(a.tail)} this session</span>
       <span class="sp"></span><button class="sm" data-a="pickAgain">Change aircraft</button><button class="sm pri" data-a="goHome">Done</button></div>
     <div id="panel"></div>
     <div class="card"><b>Recent scans</b><table class="recent" id="recent"></table></div>`);
