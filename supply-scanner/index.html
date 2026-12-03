@@ -39,11 +39,12 @@ main{max-width:980px;margin:0 auto;padding:18px 16px 40px}
 .card{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:18px 20px;margin-bottom:14px}
 .hero{position:relative;overflow:hidden;padding:34px 24px 170px;min-height:340px}
 .hero.mini{min-height:250px;padding:26px 24px 130px}
-.hero>*:not(.scene){position:relative;z-index:1}
+.hero>*:not(.scene):not(.photo){position:relative;z-index:1}
 .hero h1{font-size:2.8rem}.hero h2{font-size:2.2rem}
 .hero p{margin:10px 0 0;max-width:30em;color:var(--ink2)}
 .hero.mini p{color:var(--mute)}
-.scene{position:absolute;left:0;right:0;bottom:0;height:190px;color:var(--ink);pointer-events:none;z-index:0}
+.scene{position:absolute;left:14px;bottom:10px;width:46%;height:120px;color:var(--ink);pointer-events:none;z-index:0}
+.photo{position:absolute;top:0;right:0;bottom:0;width:60%;background:url(photos/engine-9.jpeg) 40% 60%/cover no-repeat;opacity:.6;pointer-events:none;z-index:0;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 55%);mask-image:linear-gradient(to right,transparent 0,#000 55%)}
 .scene svg{width:100%;height:100%;display:block}
 .msg{min-height:1.6em;font-weight:700;color:var(--exp);margin-top:12px}
 .foot{color:var(--mute);font-size:.8rem;text-align:center}.foot a{color:var(--ink)}
@@ -128,7 +129,7 @@ code{background:var(--paper);padding:2px 6px;border-radius:4px;word-break:break-
 dialog{border:0;border-radius:8px;padding:22px;max-width:560px;width:92vw}
 dialog::backdrop{background:#0F1E2D99}
 dialog h2{font-size:1.8rem}
-@media (max-width:560px){.ir2{flex-wrap:wrap;row-gap:4px}.ir2 .in{flex:1 0 100%}.ir2 .ie{flex:1;width:auto;text-align:left}.ir2 .iq{flex:1;width:auto}.vband .vt{font-size:3.2rem}.hero h1{font-size:2.3rem}}
+@media (max-width:560px){.photo{top:auto;width:100%;height:58%;opacity:.5;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 50%);mask-image:linear-gradient(to bottom,transparent 0,#000 50%)}.scene{width:60%;height:90px}.ir2{flex-wrap:wrap;row-gap:4px}.ir2 .in{flex:1 0 100%}.ir2 .ie{flex:1;width:auto;text-align:left}.ir2 .iq{flex:1;width:auto}.vband .vt{font-size:3.2rem}.hero h1{font-size:2.3rem}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -252,14 +253,10 @@ function lookupItem(ix,p){
 const learnKey=p=>p.isGS1&&p.gtin?p.gtin:p.raw;
 //#logic-end
 
-const SCENE=`<div class="scene" aria-hidden="true"><svg viewBox="0 0 800 240" preserveAspectRatio="xMaxYMax meet" xmlns="http://www.w3.org/2000/svg">
-<g fill="currentColor" opacity=".10"><path d="M470 92C470 66 500 52 540 52L600 52C640 52 668 64 682 84C688 92 680 100 668 100L490 100C478 100 470 98 470 92Z"/><path d="M474 76L336 62L334 72L474 90Z"/><path d="M336 62L318 32L334 32L354 62Z"/><rect x="534" y="42" width="14" height="10"/><rect x="498" y="112" width="170" height="5" rx="2"/><rect x="522" y="100" width="5" height="13"/><rect x="636" y="100" width="5" height="13"/></g>
-<g stroke="currentColor" opacity=".10" stroke-width="4" stroke-linecap="round" fill="none"><path d="M400 41L694 38"/><circle cx="326" cy="46" r="13" stroke-width="3"/></g>
-<path d="M606 58L648 58C660 58 670 68 674 80L606 80Z" fill="#fff" opacity=".6"/>
-<g fill="currentColor" opacity=".13"><rect x="40" y="150" width="250" height="56" rx="4"/><path d="M290 206V150L322 150L346 136H372C380 136 384 140 384 148V206Z"/><rect x="52" y="136" width="228" height="8" rx="2"/><circle cx="100" cy="206" r="22"/><circle cx="160" cy="206" r="22"/><circle cx="332" cy="206" r="22"/></g>
-<path d="M326 146L346 140H368C372 140 374 142 374 146V164H326Z" fill="#fff" opacity=".7"/>
-<rect x="40" y="172" width="344" height="6" fill="#C62F2F" opacity=".28"/><rect x="330" y="126" width="38" height="8" rx="2" fill="#C62F2F" opacity=".4"/>
-<rect x="0" y="228" width="800" height="3" fill="currentColor" opacity=".14"/></svg></div>`;
+const SCENE=`<div class="photo" aria-hidden="true"></div><div class="scene" aria-hidden="true"><svg viewBox="300 22 410 100" preserveAspectRatio="xMinYMax meet" xmlns="http://www.w3.org/2000/svg">
+<g fill="currentColor" opacity=".12"><path d="M470 92C470 66 500 52 540 52L600 52C640 52 668 64 682 84C688 92 680 100 668 100L490 100C478 100 470 98 470 92Z"/><path d="M474 76L336 62L334 72L474 90Z"/><path d="M336 62L318 32L334 32L354 62Z"/><rect x="534" y="42" width="14" height="10"/><rect x="498" y="112" width="170" height="5" rx="2"/><rect x="522" y="100" width="5" height="13"/><rect x="636" y="100" width="5" height="13"/></g>
+<g stroke="currentColor" opacity=".12" stroke-width="4" stroke-linecap="round" fill="none"><path d="M400 41L694 38"/><circle cx="326" cy="46" r="13" stroke-width="3"/></g>
+<path d="M606 58L648 58C660 58 670 68 674 80L606 80Z" fill="#fff" opacity=".6"/></svg></div>`;
 
 /* ---------- configuration ---------- */
 const SB_URL='https://rlsbxdksztwezncpbdgu.supabase.co';
