@@ -318,11 +318,14 @@ function infMl(d, r){
   return { lo: r.lo * f / perML, hi: r.hi == null ? null : r.hi * f / perML, m: m,
            approved: !/not in protocol/i.test(m.src) };
 }
-function smallInfant(){
+function smallNote(){
   var w = (typeof ibw === "function" && ibw()) || weight();
-  return !!(w && w.kg < 8);
+  if (!w) return "";
+  var lo = w.kg * 6, hi = w.kg * 8;
+  if (lo >= 20) return "";
+  return '<div class="note c"><b>TIDAL VOLUME TARGET UNDER 20 mL (' + Math.round(lo) + " to " + Math.round(hi) +
+    ' mL) &mdash; CONFIRM THE TARGET BEFORE CHOOSING A SETUP.</b> Check the weight or length it comes from, then verify the Hamilton T1 neonatal / small-patient setup and its minimum deliverable tidal volume before connecting. Pending Medical Director sign-off; not validated. Uncuffed tubes leak &mdash; judge by chest rise and EtCO2. ASV is not validated at this size.</div>';
 }
-var SMALLNOTE = '<div class="note c"><b>VERY SMALL INFANT (under about 8 kg) &mdash; PENDING MEDICAL DIRECTOR SIGN-OFF.</b> The settings below have not been validated for this size. The tidal volume here is only a few mL: confirm the Hamilton T1 patient group / neonatal set-up and its minimum deliverable tidal volume BEFORE connecting, and whether a pressure-targeted mode is wanted. Uncuffed tubes leak &mdash; judge by chest rise and EtCO2. ASV is not validated at this size.</div>';
 function save(){ try { localStorage.setItem("pedimate", JSON.stringify(S)); } catch(e){} }
 /* Months and years look alike on a 3 a.m. screen and dose a child ten times wrong.
    While the unit reads months, it stays bold red; every time it is set it flashes five times. */
@@ -413,11 +416,12 @@ function doseTable(pairs){
         (r && !r.need && r.rate && r.perkg ? '<span class="mlh">' + esc(r.perkg) + "</span>" : "") +
         (r && r.capped ? '<div class="small" style="color:var(--crit)">capped</div>' : "") +
         (r && r.raised ? '<div class="small" style="color:var(--crit)">at minimum</div>' : "") + "</td>" +
-        '<td class="n">' + (inf ? "<b>" + esc(rng(inf.lo, inf.hi)) + " mL/hr</b>" +
+        '<td class="n">' + (inf && !inf.approved ? '<span class="mlh" style="color:var(--crit)"><b>Pump rate withheld</b> &mdash; approved mix not confirmed</span>'
+          : inf ? "<b>" + esc(rng(inf.lo, inf.hi)) + " mL/hr</b>" +
           '<span class="mlh">at ' + esc(inf.m.amt + " " + inf.m.u + " / " + inf.m.vol + " mL") + "</span>" +
-          (inf.approved ? "" : '<span class="mlh" style="color:var(--crit)">mix NOT approved &mdash; pending sign-off</span>')
+          ""
           : (r && r.rate && !r.need ? '<span class="mlh" style="color:var(--crit)">no approved final concentration &mdash; not shown</span>'
-          : (vol ? esc(rng(vol.lo, vol.hi)) + " mL" : "—"))) + "</td>" +
+          : (vol ? esc(rng(vol.lo, vol.hi)) + " mL" + '<span class="mlh">of ' + esc(vol.c.d) + "</span>" : "—"))) + "</td>" +
         '<td class="small n">' + esc((concOf(d) || {}).d || "—") + "</td>" +
         '<td class="n">' + esc(sp.p || "") + "</td></tr>";
     });
@@ -502,7 +506,7 @@ function paneAirway(){
 function paneVent(){
   var pw = weight(), c = D.ventchild;
   var h = '<div class="card"><div class="h"><h2>Ventilator</h2><span class="pg">Hamilton T1</span></div>';
-  if (smallInfant()) h += SMALLNOTE;
+  h += smallNote();
   if (pw) h += '<div class="note a"><b>Tidal volume ' + Math.round(pw.kg * 6) + " to " + Math.round(pw.kg * 8) +
     " mL</b> at 6 to 8 mL/kg of " + num(pw.kg) + " kg — " + esc(pw.src) + ".</div>";
   else h += '<div class="note w small">No weight or band yet, so no tidal volume.</div>';
@@ -760,7 +764,7 @@ function mgPick(key, name, lbl){
   var h = '<div class="dial">';
   h += '<button class="dbtn" data-rmg="' + key + '" data-dir="-1" data-st="' + st + '">−</button>';
   h += '<div class="dval"><b>' + num(cur) + ' mg</b>' +
-       '<span class="dml">' + (mL == null ? "—" : "draw " + num(mL) + " mL") + "</span></div>";
+       '<span class="dml">' + (mL == null ? "—" : "draw " + num(mL) + " mL" + (c ? " of " + esc(c.d) : "")) + "</span></div>";
   h += '<button class="dbtn" data-rmg="' + key + '" data-dir="1" data-st="' + st + '">+</button>';
   h += "</div>";
   h += '<div class="tw"><table><tbody>' +
@@ -879,7 +883,7 @@ function rsiStep2(){
   var iw = ibw(), pw = weight();
   var mo = RMODES.filter(function(m){ return m.k === S.rsi.mode; })[0] || RMODES[0];
   var h = '<div class="card"><div class="h"><h2>2 · Ventilator</h2><span class="pg">Hamilton T1</span></div>';
-  if (smallInfant()) h += SMALLNOTE;
+  h += smallNote();
   if (iw) h += '<div class="note a"><b>Ideal body weight ' + num(iw.kg) + " kg</b> — " + esc(iw.src) +
       ".<br>Tidal volume comes off this number. <b>Drugs come off " + (pw ? num(pw.kg) + " kg" : "the dosing weight") +
       "</b>" + (pw && Math.abs(pw.kg - iw.kg) < 0.01
@@ -1014,7 +1018,7 @@ function rsiSummary(){
   h += "<tr><td>Dosing weight</td><td><b>" + (pw ? num(pw.kg) + " kg" : "—") + "</b></td></tr>";
   h += "<tr><td>Ideal weight, for the vent</td><td><b>" + (iw ? num(iw.kg) + " kg" : "—") + "</b></td></tr>";
   h += "<tr><td>Tube / i-gel</td><td><b>" + esc(z ? z.ett + " at " + z.depth + " · i-gel " + z.igel : "—") + "</b></td></tr>";
-  h += "<tr><td>Atropine</td><td>" + (am ? "<b>" + num(am.mg) + " mg</b>" + (am.mL == null ? "" : " · " + num(am.mL) + " mL") : "—") + "</td></tr>";
+  h += "<tr><td>Atropine</td><td>" + (am ? "<b>" + num(am.mg) + " mg</b>" + (am.mL == null ? "" : " · " + num(am.mL) + " mL" + (am.c ? " of " + esc(am.c.d) : "")) : "—") + "</td></tr>";
   h += "<tr><td>Induction</td><td>" + (im ? "<b>" + esc(ix.l) + " " + num(im.mg) + " mg</b>" +
         (im.mL == null ? "" : " · " + num(im.mL) + " mL of " + esc(im.c.d)) : "not chosen") + "</td></tr>";
   h += "<tr><td>Paralytic</td><td>" + (pm ? "<b>" + esc(px.l) + " " + num(pm.mg) + " mg</b>" +
