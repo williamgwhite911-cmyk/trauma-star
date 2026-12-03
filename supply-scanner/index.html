@@ -21,6 +21,7 @@ header h1{font-size:1.05rem;margin:0;flex:1;min-width:150px}
 #who button{background:#ffffff22;color:#fff;border:1px solid #ffffff55;border-radius:8px;padding:6px 10px;font-size:.8rem}
 #scanbar{position:sticky;top:54px;z-index:15;background:#fff;border-bottom:2px solid var(--navy);padding:8px 16px;display:flex;gap:10px;align-items:center}
 #scanbar label{font-weight:700;font-size:.8rem;color:var(--navy);white-space:nowrap}
+#scanbar[hidden]{display:none}
 #scan{flex:1;font-size:1.2rem;padding:10px 12px;border:2px solid var(--navy);border-radius:10px;min-width:0}
 #kbd{font-size:.8rem;border:1px solid var(--line);background:#f4f7fa;border-radius:8px;padding:10px}
 main{max-width:980px;margin:0 auto;padding:16px}
@@ -64,6 +65,16 @@ input[type=text],input[type=number]{font-size:1rem;padding:10px;border:2px solid
 .opt small{color:var(--mute)}.opt.has{opacity:.7}
 code{background:#eef2f6;padding:2px 6px;border-radius:6px;word-break:break-all;font-size:.8rem}
 .grp{font-size:.8rem;font-weight:800;color:var(--mute);letter-spacing:.06em;margin:16px 0 4px}
+.sum-top{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.sum-top .box{flex:1;min-width:130px;background:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 1px 4px #0001}
+.sum-top .box b{display:block;font-size:2.6rem;line-height:1.05;font-weight:900}.sum-top .box span{font-size:.8rem;color:var(--mute);font-weight:700}
+.sc{background:#fff;border-radius:16px;border-left:18px solid var(--c);padding:14px 18px;margin-bottom:14px;box-shadow:0 1px 6px #0002}
+.sc .hd{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.sc .tl{font-size:3.4rem;font-weight:900;line-height:1;color:var(--c)}
+.sc .tt{font-size:1.1rem;font-weight:800}.sc .tt small{display:block;font-weight:500;color:var(--mute);font-size:.8rem}
+.sc .ir{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line)}
+.sc .ir .n{flex:1;min-width:0;font-size:1rem;font-weight:700}.sc .ir .q{font-size:1.6rem;font-weight:900;min-width:2.2em;text-align:right}
+.sc .ir small{display:block;font-weight:500;color:var(--mute);font-size:.75rem}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#14202b;color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .25s;z-index:50;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
 dialog{border:0;border-radius:16px;padding:20px;max-width:560px;width:92vw}
@@ -361,7 +372,8 @@ function screenHome(){
   const saved=ls.get('ts_count',null);
   render(`<div class="card"><h2 style="margin:0 0 4px">Hello, ${esc((S.user.name||S.user.call).split(' ')[0])}</h2><p class="meta" style="margin:0">What are you doing?</p></div>
    <button class="btn" data-a="startCheckout">Check out supplies to an aircraft<small>Pick the aircraft, then scan each item as it leaves the closet</small></button>
-   <button class="btn alt" data-a="startCount">Monthly inventory count<small>${saved?`Unfinished count at ${esc(saved.locLabel||saved.loc)} — you can resume it`:'Scan every item to count it and confirm expiration dates'}</small></button>`);
+   <button class="btn alt" data-a="startCount">Monthly inventory count<small>${saved?`Unfinished count at ${esc(saved.locLabel||saved.loc)} — you can resume it`:'Scan every item to count it and confirm expiration dates'}</small></button>
+   <button class="btn ghost" data-a="openSummary">What went to each aircraft<small>Big-print summary of checkouts, updated live</small></button>`);
   setScan(null);
 }
 
@@ -565,10 +577,41 @@ function commitCount(){
   snd.ok();
 }
 
+/* ---------- summary ---------- */
+let sumTimer=null;
+async function screenSummary(){
+  S.mode=null;setScan(null);clearInterval(sumTimer);
+  render(`<div class="strip"><b style="font-size:1.3rem">What went to each aircraft</b><span class="sp"></span>
+    <button class="sm" data-a="openSummary">Refresh</button><button class="sm pri" data-a="goHome">Back</button></div><div id="sumbody" class="card meta">Loading…</div>`);
+  sumTimer=setInterval(()=>{if(!$('#sumbody')){clearInterval(sumTimer);return}drawSummary()},30000);
+  drawSummary();
+}
+async function drawSummary(){
+  const el=$('#sumbody');if(!el)return;
+  try{
+    const r=await http('/rest/v1/rpc/scan_summary',{method:'POST',body:{}});
+    if(!r.ok)throw new Error('http '+r.status);
+    const d=await r.json(),when=new Date(d.generated_at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+    const col=Object.fromEntries(S.aircraft.map(a=>[a.tail,a.color]));
+    const list=[...d.aircraft].sort((x,y)=>{const o=t=>{const i=S.aircraft.findIndex(a=>a.tail===t);return i<0?99:i};return o(x.tail)-o(y.tail)});
+    const el2=$('#sumbody');if(!el2)return;
+    el2.outerHTML=`<div id="sumbody"><div class="sum-top"><div class="box"><b>${d.total}</b><span>ITEMS SCANNED OUT</span></div>
+      <div class="box"><b style="color:var(--soon)">${d.soon}</b><span>EXPIRE WITHIN 30 DAYS</span></div>
+      <div class="box"><b style="color:var(--exp)">${d.expired}</b><span>EXPIRED</span></div></div>
+      ${list.map(a=>`<div class="sc" style="--c:${col[a.tail]||'#455a64'}"><div class="hd"><span class="tl">${esc(a.tail)}</span>
+        <span class="tt">${a.total} item${a.total===1?'':'s'} scanned<small>${esc((a.notes||'').replace(/^base:\s*/i,'Base — '))}${a.last_at?' · last '+new Date(a.last_at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):''}</small></span></div>
+        ${a.items.length?a.items.map(i=>`<div class="ir"><div class="n">${esc(i.name)}<small>earliest ${i.earliest?fmtMonth(i.earliest):'no date'}${i.expired?` · <b style="color:var(--exp)">${i.expired} expired</b>`:''}${i.soon?` · <b style="color:var(--soon)">${i.soon} within 30 days</b>`:''}</small></div><div class="q">${i.qty}</div></div>`).join(''):'<p class="meta" style="margin:8px 0 0">Nothing scanned to this aircraft yet.</p>'}</div>`).join('')}
+      <p class="foot">Updated ${when} · refreshes every 30 seconds</p></div>`;
+  }catch(e){
+    const x=$('#sumbody');if(x)x.innerHTML='Cannot reach the database right now. Check the signal and tap Refresh.';
+  }
+}
+
 /* ---------- clicks and edits ---------- */
 const dec=s=>decodeURIComponent(s);
 const ACT={
-  goHome:()=>screenHome(),
+  goHome:()=>{clearInterval(sumTimer);screenHome()},
+  openSummary:()=>screenSummary(),
   startCheckout:()=>screenPick(),
   pickAircraft:d=>{S.ac=S.aircraft.find(a=>a.tail===d.t);const m=$('#mission');S.mission=m?m.value.trim().toUpperCase():'';screenCheckout()},
   pickAgain:()=>screenPick(),
