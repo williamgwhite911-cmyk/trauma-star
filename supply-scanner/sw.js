@@ -1,8 +1,11 @@
 // Keeps the scanner opening when the iPad has no signal. Network first, saved copy as fallback.
-const CACHE = 'ts-scanner-v1';
+const CACHE = 'ts-scanner-v2';
+const FILES = ['./', './index.html', './manifest.webmanifest',
+  './fonts/barlow-condensed-latin-600-normal.woff2', './fonts/barlow-condensed-latin-800-normal.woff2',
+  './fonts/barlow-latin-400-normal.woff2', './fonts/barlow-latin-600-normal.woff2', './fonts/barlow-latin-700-normal.woff2'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html', './manifest.webmanifest'])));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
   self.skipWaiting();
 });
 

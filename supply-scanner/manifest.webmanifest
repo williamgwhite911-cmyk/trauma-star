@@ -3,6 +3,6 @@
   "short_name": "Supply Scan",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#eef2f6",
-  "theme_color": "#0f2a43"
+  "background_color": "#ECEFF1",
+  "theme_color": "#0F1E2D"
 }
