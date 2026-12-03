@@ -668,7 +668,7 @@ async function drawSummary(){
 }
 
 /* ---------- master inventory ---------- */
-S.inv={view:'CLOSET',q:'',f:'all',data:null,showAll:false};
+S.inv={view:'ALL',q:'',f:'all',data:null,showAll:false};
 function invMsg(t){const b=$('#invbody');if(b)b.innerHTML=`<div class="empty meta">${esc(t)}</div>`}
 async function screenInventory(){
   S.mode=null;setScan(null);clearInterval(sumTimer);
@@ -687,58 +687,84 @@ async function screenInventory(){
 }
 function drawTabs(){
   const t=$('#invtabs');if(!t)return;
-  const tabs=[{id:'CLOSET',label:'Supply closet',color:'#0F1E2D'},...S.aircraft.map(a=>({id:a.tail,label:a.tail,color:a.color}))];
+  const tabs=[{id:'ALL',label:'All stock',color:'#0F1E2D'},{id:'CLOSET',label:'Supply closet',color:'#0F1E2D'},...S.aircraft.map(a=>({id:a.tail,label:a.tail,color:a.color}))];
   t.innerHTML=tabs.map(x=>`<button class="tab ${S.inv.view===x.id?'on':''}" style="--c:${x.color}" data-a="invView" data-v="${esc(x.id)}">${esc(x.label)}</button>`).join('');
 }
-function viewRows(view){
-  const d=S.inv.data,isC=view==='CLOSET',cnt={},scn={};
+function stockMaps(){
+  const d=S.inv.data,cl={},ac={},out={},scn={};
   for(const c of d.counts){
-    if(isC?String(c.location).toUpperCase()!=='CLOSET':c.tail!==view)continue;
-    const o=cnt[c.item_name]||(cnt[c.item_name]={qty:0,earliest:null,parts:[]});
+    if(String(c.location).toUpperCase()==='CLOSET'){cl[c.item_name]={qty:c.qty,earliest:c.earliest_expiration};continue}
+    if(!c.tail)continue;
+    const m=ac[c.tail]||(ac[c.tail]={}),o=m[c.item_name]||(m[c.item_name]={qty:0,earliest:null,parts:[]});
     o.qty+=c.qty;
     if(c.earliest_expiration&&(!o.earliest||c.earliest_expiration<o.earliest))o.earliest=c.earliest_expiration;
-    if(!isC)o.parts.push((c.location===view?'Aircraft':c.location.slice(view.length+1))+': '+c.qty);
+    o.parts.push((c.location===c.tail?'Aircraft':c.location.slice(c.tail.length+1))+': '+c.qty);
   }
-  if(!isC)for(const s of d.scans)if(s.aircraft===view)scn[s.item_name]=s;
-  const out=[];
+  for(const x of d.closet_out||[])out[x.item_name]=x.out;
+  for(const x of d.scans)(scn[x.aircraft]||(scn[x.aircraft]={}))[x.item_name]=x.since;
+  return {cl,ac,out,scn};
+}
+// Par levels are for ALL stock: the closet plus every aircraft together.
+function viewRows(view){
+  const d=S.inv.data,M=stockMaps(),rows=[],tails=S.aircraft.map(a=>a.tail);
   for(const it of d.items){
-    const c=cnt[it.name],sc=scn[it.name],since=sc?sc.since:0;
-    if(!isC&&!c&&!since&&!S.inv.showAll)continue;
-    const counted=c?c.qty:null,qty=isC?counted:(counted||0)+since;
-    const earliest=isC?((c&&c.earliest)||it.earliest||null):((c&&c.earliest)||null);
-    out.push({name:it.name,container:it.container||'Other',sheet:it.sheet_code,par:it.par,qty,counted,since,earliest,status:statusFor(earliest),parts:c?c.parts:[]});
+    const c=M.cl[it.name],o=M.out[it.name]||0,closetNow=c?Math.max(0,c.qty-o):null;
+    const base={name:it.name,container:it.container||'Other',sheet:it.sheet_code,par:it.par};
+    if(view==='CLOSET'){
+      const earliest=(c&&c.earliest)||it.earliest||null;
+      rows.push({...base,qty:closetNow,earliest,status:statusFor(earliest),parts:[],sub:c?('counted '+c.qty+(o?', minus '+o+' scanned out':'')):'not counted'});
+    }else if(view==='ALL'){
+      let total=closetNow||0,any=!!c,earliest=(c&&c.earliest)||it.earliest||null;const parts=[];
+      if(c)parts.push('Closet: '+closetNow);
+      for(const t of tails){
+        const a=M.ac[t]&&M.ac[t][it.name],sn=(M.scn[t]&&M.scn[t][it.name])||0;
+        if(!a&&!sn)continue;
+        any=true;const e=(a?a.qty:0)+sn;total+=e;parts.push(t+': '+e);
+        if(a&&a.earliest&&(!earliest||a.earliest<earliest))earliest=a.earliest;
+      }
+      if(!any&&!S.inv.showAll)continue;
+      rows.push({...base,qty:any?total:null,earliest,status:statusFor(earliest),parts,sub:'par '+(it.par==null?'—':it.par)});
+    }else{
+      const a=M.ac[view]&&M.ac[view][it.name],since=(M.scn[view]&&M.scn[view][it.name])||0;
+      if(!a&&!since&&!S.inv.showAll)continue;
+      const earliest=(a&&a.earliest)||null;
+      rows.push({...base,qty:(a?a.qty:0)+since,earliest,status:statusFor(earliest),parts:a?a.parts:[],
+        sub:since?((a?'counted '+a.qty:'not counted')+', plus '+since+' scanned'):('counted '+(a?a.qty:0))});
+    }
   }
-  return out;
+  return rows;
 }
 function drawInventory(){
   const d=S.inv.data;if(!d||!$('#invbody'))return;
   drawTabs();
-  const view=S.inv.view,isC=view==='CLOSET',ac=S.aircraft.find(a=>a.tail===view);
+  const view=S.inv.view,isAll=view==='ALL',isC=view==='CLOSET',ac=S.aircraft.find(a=>a.tail===view);
   const all=viewRows(view);
-  const below=r=>isC&&r.qty!=null&&r.par!=null&&r.qty<r.par;
+  const below=r=>isAll&&r.qty!=null&&r.par!=null&&r.qty<r.par;
   const F={all:()=>true,exp:r=>r.status==='expired'||r.status==='expiring_30',nodate:r=>!r.earliest,below,notcounted:r=>r.qty==null};
   const defs=[['all','All'],['exp','Expired or within 30 days'],['nodate','No date']];
-  if(isC)defs.push(['below','Below par'],['notcounted','Not counted']);
+  if(isAll)defs.push(['below','Below par']);
+  if(isC||isAll)defs.push(['notcounted','Not counted']);
   if(!defs.some(x=>x[0]===S.inv.f))S.inv.f='all';
   const q=S.inv.q.toLowerCase().split(/\s+/).filter(Boolean);
   const rows=all.filter(r=>F[S.inv.f](r)&&q.every(w=>(r.name+' '+(r.sheet||'')+' '+r.container).toLowerCase().includes(w)));
-  const units=all.reduce((s,r)=>s+(r.qty||0),0),nExp=all.filter(r=>r.status==='expired').length,nSoon=all.filter(r=>r.status==='expiring_30').length;
-  $('#invhead').innerHTML=`<div class="vband" style="--c:${isC?'#0F1E2D':(ac?ac.color:'#4A5A68')}"><span class="vt">${isC?'Closet':esc(view)}</span>
-    <span class="vs">${isC?'Supply closet':esc(ac?ac.label:'')}<small>${all.length} items, ${units} units${nExp?', '+nExp+' expired':''}${nSoon?', '+nSoon+' within 30 days':''}</small></span></div>`;
+  const units=all.reduce((s,r)=>s+(r.qty||0),0),nExp=all.filter(r=>r.status==='expired').length,nSoon=all.filter(r=>r.status==='expiring_30').length,nLow=all.filter(below).length;
+  const color=(isAll||isC)?'#0F1E2D':(ac?ac.color:'#4A5A68');
+  $('#invhead').innerHTML=`<div class="vband" style="--c:${color}"><span class="vt">${isAll?'All':(isC?'Closet':esc(view))}</span>
+    <span class="vs">${isAll?'All stock, closet plus every aircraft':(isC?'Supply closet':esc(ac?ac.label:''))}<small>${all.length} items, ${units} units${nLow?', '+nLow+' below par':''}${nExp?', '+nExp+' expired':''}${nSoon?', '+nSoon+' within 30 days':''}</small></span></div>`;
   $('#invchips').innerHTML=defs.map(([k,l])=>`<button class="fchip ${S.inv.f===k?'on':''}" data-a="invFilter" data-f="${k}">${l}${k==='all'?'':' ('+all.filter(F[k]).length+')'}</button>`).join('')
     +(isC?'':`<button class="fchip ${S.inv.showAll?'on':''}" data-a="invAll">Include items not yet counted</button>`);
   if(!rows.length){
-    invMsg(all.length?'No items match.':`Nothing counted or scanned to ${view} yet. Run a monthly count for ${view}, or scan items to it.`);return;
+    invMsg(all.length?'No items match.':(isAll?'Nothing counted yet. Run a monthly count for the supply closet and each aircraft.':`Nothing counted or scanned to ${view} yet. Run a monthly count for ${view}, or scan items to it.`));return;
   }
   let html='',cur=null;
   for(const r of rows){
     if(r.container!==cur){cur=r.container;html+=`<div class="ig">${esc(cur)}</div>`}
     const stLabel={expired:'Expired',expiring_30:'Within 30 days'}[r.status]||'';
-    const big=isC?(r.qty==null?'—':r.qty):r.qty;
-    const sub=isC?`par ${r.par==null?'—':r.par}${below(r)?', below par':''}`:(r.since?`${r.counted==null?'not counted':'counted '+r.counted}, plus ${r.since} scanned`:`counted ${r.counted}`);
-    html+=`<div class="ir2"><div class="in"><b>${esc(r.name)}</b><small>${esc(r.sheet||'')}${r.parts.length>1?(r.sheet?', ':'')+esc(r.parts.join(', ')):''}</small></div>
+    const lowR=below(r),big=r.qty==null?'—':r.qty;
+    const parts=(isAll?r.parts.length:r.parts.length>1)?esc(r.parts.join(', ')):'';
+    html+=`<div class="ir2"><div class="in"><b>${esc(r.name)}</b><small>${esc(r.sheet||'')}${parts?(r.sheet?', ':'')+parts:''}</small></div>
       <div class="ie ${r.status}"><b>${r.earliest?fmtMonth(r.earliest):'No date'}</b>${stLabel?`<small>${stLabel}</small>`:''}</div>
-      <div class="iq ${below(r)?'low':''}"><b>${big}</b><small>${sub}</small></div></div>`;
+      <div class="iq ${lowR?'low':''}"><b>${big}</b><small>${esc(r.sub)}${lowR?', below par':''}</small></div></div>`;
   }
   $('#invbody').innerHTML=html;
 }
