@@ -374,6 +374,18 @@ function setScan(mode,label,ph){
 $('#scan').addEventListener('keydown',e=>{
   if(e.key==='Enter'){e.preventDefault();const v=e.target.value;e.target.value='';onScan(v)}
 });
+// Scanner burst auto-submit: if characters arrive fast (scanner, not typing) and then stop, submit without Enter
+(()=>{const el=$('#scan');let t=null,first=0,n=0;
+el.addEventListener('input',()=>{
+  const now=Date.now();if(!el.value){first=0;n=0;return}
+  if(!first||now-S.lastKey>400){first=now;n=0}
+  S.lastKey=now;n++;clearTimeout(t);
+  t=setTimeout(()=>{const v=el.value;if(!v)return;
+    const fast=n>=6&&(S.lastKey-first)/Math.max(n-1,1)<60;
+    const pasted=v.length>=8&&n<=2;
+    if(fast||pasted){el.value='';first=0;n=0;onScan(v)}
+  },220)});
+})();
 $('#kbd').onclick=()=>{const s=$('#scan');s.inputMode=s.inputMode==='none'?'text':'none';s.blur();s.focus()};
 setInterval(()=>{ // keep the scanner's typing landing in the scan box
   const a=document.activeElement;
