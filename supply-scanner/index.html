@@ -271,7 +271,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
           set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},
           del(k){try{localStorage.removeItem(k)}catch(e){}}};
-const S={user:null,mode:null,items:ls.get('ts_items',[]),aircraft:ls.get('ts_aircraft',[]),ix:null,ac:null,mission:'',
+const S={user:null,mode:null,items:ls.get('ts_items',[]),aircraft:ls.get('ts_aircraft',[]),ix:null,ac:null,mission:'',act:'checkout',
          recent:[],sent:{},pending:null,count:null,loc:null,online:navigator.onLine,last:Date.now(),lastRaw:'',lastAt:0,flushing:false};
 S.ix=buildIndex(S.items);
 
@@ -443,6 +443,7 @@ function screenHome(){
   const saved=ls.get('ts_count',null);
   render(`<div class="card hero mini"><h2>Hello, ${esc((S.user.name||S.user.call).split(' ')[0])}</h2><p>What would you like to do?</p>${PHOTO_ENGINE}</div>
    <button class="btn" data-a="startCheckout">Check out supplies to an aircraft<small>Pick the aircraft, then scan each item as it leaves the closet</small></button>
+   <button class="btn alt" data-a="startUsed">Used on a flight<small>Scan items used from an aircraft after the flight so the counts come down</small></button>
    <button class="btn alt" data-a="startCount">Monthly inventory count<small>${saved?`Unfinished count at ${esc(saved.locLabel||saved.loc)} — you can resume it`:'Scan every item to count it and confirm expiration dates'}</small></button>
    <button class="btn alt" data-a="openInventory">Master inventory<small>What is in the supply closet and on each aircraft, with expiration dates</small></button>
    <button class="btn ghost" data-a="openSummary">What went to each aircraft<small>Big-print summary of checkouts, updated live</small></button>`);
@@ -452,7 +453,7 @@ function screenHome(){
 /* ---------- checkout ---------- */
 function screenPick(){
   S.mode=null;
-  render(`<div class="card"><h2 style="margin:0 0 8px">Which aircraft are these items going to?</h2>
+  render(`<div class="card"><h2 style="margin:0 0 8px">${S.act==='used'?'Which aircraft were these items used from?':'Which aircraft are these items going to?'}</h2>
     <label class="meta">OCA (optional)</label>
     <input type="text" id="mission" data-keep placeholder="Leave blank to skip" value="${esc(S.mission)}" autocomplete="off"></div>
     <div class="grid">${S.aircraft.map(a=>`<button class="acbtn" data-a="pickAircraft" data-t="${esc(a.tail)}" style="--c:${a.color}"><b>${esc(a.tail)}</b><span>${esc(a.label)}</span></button>`).join('')}</div>
@@ -462,7 +463,7 @@ function screenPick(){
 function screenCheckout(){
   const a=S.ac;
   render(`<div class="strip"><span class="chip" style="--c:${a.color}">${esc(a.tail)}</span>
-      <span class="meta">${S.mission?'OCA '+esc(S.mission)+' · ':''}<b id="sentn">${S.sent[a.tail]||0}</b> scanned to ${esc(a.tail)} this session</span>
+      <span class="meta">${S.mission?'OCA '+esc(S.mission)+' · ':''}<b id="sentn">${S.sent[a.tail]||0}</b> ${S.act==='used'?'recorded as used from':'scanned to'} ${esc(a.tail)} this session</span>
       <span class="sp"></span><button class="sm" data-a="pickAgain">Change aircraft</button><button class="sm pri" data-a="goHome">Done</button></div>
     <div id="panel"></div>
     <div class="card"><b>Recent scans</b><table class="recent" id="recent"></table></div>`);
@@ -471,10 +472,10 @@ function screenCheckout(){
 }
 function panelReady(){
   const a=S.ac;
-  $('#panel').innerHTML=`<div class="result s-unk" style="--ac:${a.color}"><div class="dest"><div class="lab">Going to</div><div class="ac-big">${esc(a.tail)}</div><div class="ac-name">${esc(a.label)}</div></div><div class="body"><div class="item" style="color:var(--mute)">Ready. Scan an item.</div></div></div>`;
+  $('#panel').innerHTML=`<div class="result s-unk" style="--ac:${a.color}"><div class="dest"><div class="lab">${S.act==='used'?'Used from':'Going to'}</div><div class="ac-big">${esc(a.tail)}</div><div class="ac-name">${esc(a.label)}</div></div><div class="body"><div class="item" style="color:var(--mute)">Ready. Scan an item.</div></div></div>`;
 }
 function drawRecent(){
-  $('#recent').innerHTML=S.recent.length?S.recent.map(r=>`<tr><td class="meta">${r.t}</td><td><b>${esc(r.tail)}</b></td><td>${esc(r.name)}</td><td>${r.exp?fmtMonth(r.exp):'—'}</td><td><span class="tag ${r.status}">${({ok:'OK',expiring_30:'≤30 DAYS',expired:'EXPIRED',unknown:'NO DATE'})[r.status]}</span></td></tr>`).join(''):'<tr><td class="meta">Nothing scanned yet.</td></tr>';
+  $('#recent').innerHTML=S.recent.length?S.recent.map(r=>`<tr><td class="meta">${r.t}</td><td><b>${esc(r.tail)}</b></td><td>${esc(r.name)}</td><td>${r.used?'':(r.exp?fmtMonth(r.exp):'—')}</td><td>${r.used?'<span class="tag ok">USED</span>':`<span class="tag ${r.status}">${({ok:'OK',expiring_30:'≤30 DAYS',expired:'EXPIRED',unknown:'NO DATE'})[r.status]}</span>`}</td></tr>`).join(''):'<tr><td class="meta">Nothing scanned yet.</td></tr>';
 }
 const timeNow=()=>new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 
@@ -520,10 +521,10 @@ function learn(name){
 function resolvePending(){ // a new scan arrived, or Skip was tapped, with this one unresolved
   const p=S.pending&&S.pending.p;S.pending=null;if(!p)return;
   if(S.mode==='checkout'){
-    enqueue(post('checkout_log',{call_number:S.user.call,aircraft:S.ac.tail,item_name:null,raw_scan:p.raw,lot:p.lot,expiration_date:p.exp,expiry_status:statusFor(p.exp),mission_number:S.mission||null,action:'checkout'}));
-    S.recent.unshift({t:timeNow(),tail:S.ac.tail,name:'Unidentified: '+p.raw.slice(0,24),exp:p.exp,status:statusFor(p.exp)});S.recent=S.recent.slice(0,10);
+    enqueue(post('checkout_log',{call_number:S.user.call,aircraft:S.ac.tail,item_name:null,raw_scan:p.raw,lot:p.lot,expiration_date:p.exp,expiry_status:statusFor(p.exp),mission_number:S.mission||null,action:S.act}));
+    S.recent.unshift({t:timeNow(),tail:S.ac.tail,name:'Unidentified: '+p.raw.slice(0,24),exp:p.exp,status:statusFor(p.exp),used:S.act==='used'});S.recent=S.recent.slice(0,10);
     S.sent[S.ac.tail]=(S.sent[S.ac.tail]||0)+1;
-    toast('Logged as unidentified item');drawRecent();const n=$('#sentn');if(n)n.textContent=S.sent[S.ac.tail];
+    toast(S.act==='used'?'Recorded as an unidentified item used':'Logged as unidentified item');drawRecent();const n=$('#sentn');if(n)n.textContent=S.sent[S.ac.tail];
   }else if(S.count){S.count.unid.push(p.raw);saveCountLocal();drawCount()}
 }
 
@@ -532,9 +533,14 @@ function checkoutItem(p,it){
   let exp=p.exp,src='scan';
   if(!exp&&it.earliest_expiration){exp=it.earliest_expiration;src='record'}
   const st=statusFor(exp),a=S.ac;
-  enqueue(post('checkout_log',{call_number:S.user.call,aircraft:a.tail,item_name:it.name,raw_scan:p.raw,lot:p.lot,expiration_date:exp,expiry_status:st,mission_number:S.mission||null,action:'checkout'}));
+  enqueue(post('checkout_log',{call_number:S.user.call,aircraft:a.tail,item_name:it.name,raw_scan:p.raw,lot:p.lot,expiration_date:exp,expiry_status:st,mission_number:S.mission||null,action:S.act}));
   S.sent[a.tail]=(S.sent[a.tail]||0)+1;
-  S.recent.unshift({t:timeNow(),tail:a.tail,name:it.name,exp,status:st});S.recent=S.recent.slice(0,10);
+  S.recent.unshift({t:timeNow(),tail:a.tail,name:it.name,exp,status:st,used:S.act==='used'});S.recent=S.recent.slice(0,10);
+  if(S.act==='used'){
+    $('#panel').innerHTML=`<div class="result s-ok" style="--ac:${a.color}"><div class="dest"><div class="lab">Used from</div><div class="ac-big">${esc(a.tail)}</div><div class="ac-name">${esc(a.label)}</div></div><div class="body"><div class="item">${esc(it.name)}</div>
+      <div class="meta">${p.lot?'Lot '+esc(p.lot):''}</div></div><div class="banner">RECORDED AS USED</div></div>`;
+    snd.ok();drawRecent();const n=$('#sentn');if(n)n.textContent=S.sent[a.tail];return;
+  }
   const cls={ok:'s-ok',expiring_30:'s-soon',expired:'s-exp',unknown:'s-unk'}[st];
   const ban={ok:'OK',expiring_30:'EXPIRES WITHIN 30 DAYS',expired:'EXPIRED — flagged, not blocked. Use only if there is no alternative.',unknown:'NO EXPIRATION DATE FOUND'}[st];
   $('#panel').innerHTML=`<div class="result ${cls}" style="--ac:${a.color}"><div class="dest"><div class="lab">Going to</div><div class="ac-big">${esc(a.tail)}</div><div class="ac-name">${esc(a.label)}</div></div><div class="body"><div class="item">${esc(it.name)}</div>
@@ -701,7 +707,7 @@ function drawTabs(){
   t.innerHTML=tabs.map(x=>`<button class="tab ${S.inv.view===x.id?'on':''}" style="--c:${x.color}" data-a="invView" data-v="${esc(x.id)}">${esc(x.label)}</button>`).join('');
 }
 function stockMaps(){
-  const d=S.inv.data,cl={},ac={},out={},scn={};
+  const d=S.inv.data,cl={},ac={},out={},scn={},usd={};
   for(const c of d.counts){
     if(String(c.location).toUpperCase()==='CLOSET'){cl[c.item_name]={qty:c.qty,earliest:c.earliest_expiration};continue}
     if(!c.tail)continue;
@@ -712,7 +718,8 @@ function stockMaps(){
   }
   for(const x of d.closet_out||[])out[x.item_name]=x.out;
   for(const x of d.scans)(scn[x.aircraft]||(scn[x.aircraft]={}))[x.item_name]=x.since;
-  return {cl,ac,out,scn};
+  for(const x of d.used||[])(usd[x.aircraft]||(usd[x.aircraft]={}))[x.item_name]=x.since;
+  return {cl,ac,out,scn,usd};
 }
 // Par levels are for ALL stock: the closet plus every aircraft together.
 function viewRows(view){
@@ -727,19 +734,19 @@ function viewRows(view){
       let total=closetNow||0,any=!!c,earliest=(c&&c.earliest)||it.earliest||null;const parts=[];
       if(c)parts.push('Closet: '+closetNow);
       for(const t of tails){
-        const a=M.ac[t]&&M.ac[t][it.name],sn=(M.scn[t]&&M.scn[t][it.name])||0;
-        if(!a&&!sn)continue;
-        any=true;const e=(a?a.qty:0)+sn;total+=e;parts.push(t+': '+e);
+        const a=M.ac[t]&&M.ac[t][it.name],sn=(M.scn[t]&&M.scn[t][it.name])||0,us=(M.usd[t]&&M.usd[t][it.name])||0;
+        if(!a&&!sn&&!us)continue;
+        any=true;const e=Math.max(0,(a?a.qty:0)+sn-us);total+=e;parts.push(t+': '+e);
         if(a&&a.earliest&&(!earliest||a.earliest<earliest))earliest=a.earliest;
       }
       if(!any&&!S.inv.showAll)continue;
       rows.push({...base,qty:any?total:null,earliest,status:statusFor(earliest),parts,sub:'par '+(it.par==null?'—':it.par)});
     }else{
-      const a=M.ac[view]&&M.ac[view][it.name],since=(M.scn[view]&&M.scn[view][it.name])||0;
-      if(!a&&!since&&!S.inv.showAll)continue;
+      const a=M.ac[view]&&M.ac[view][it.name],since=(M.scn[view]&&M.scn[view][it.name])||0,used=(M.usd[view]&&M.usd[view][it.name])||0;
+      if(!a&&!since&&!used&&!S.inv.showAll)continue;
       const earliest=(a&&a.earliest)||null;
-      rows.push({...base,qty:(a?a.qty:0)+since,earliest,status:statusFor(earliest),parts:a?a.parts:[],
-        sub:since?((a?'counted '+a.qty:'not counted')+', plus '+since+' scanned'):('counted '+(a?a.qty:0))});
+      rows.push({...base,qty:Math.max(0,(a?a.qty:0)+since-used),earliest,status:statusFor(earliest),parts:a?a.parts:[],
+        sub:(a?'counted '+a.qty:(since||used?'not counted':'counted 0'))+(since?', plus '+since+' scanned':'')+(used?', minus '+used+' used':'')});
     }
   }
   return rows;
@@ -788,7 +795,8 @@ const ACT={
   invView:d=>{S.inv.view=d.v;S.inv.f='all';S.inv.showAll=false;drawInventory()},
   invFilter:d=>{S.inv.f=d.f;drawInventory()},
   invAll:()=>{S.inv.showAll=!S.inv.showAll;drawInventory()},
-  startCheckout:()=>screenPick(),
+  startCheckout:()=>{S.act='checkout';screenPick()},
+  startUsed:()=>{S.act='used';screenPick()},
   pickAircraft:d=>{S.ac=S.aircraft.find(a=>a.tail===d.t);const m=$('#mission');S.mission=m?m.value.trim().toUpperCase():'';screenCheckout()},
   pickAgain:()=>screenPick(),
   startCount:()=>screenLoc(),
