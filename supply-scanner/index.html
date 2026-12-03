@@ -34,8 +34,10 @@ header h1 span{font-weight:600;color:#9DB2C6}
 #who button{background:transparent;color:#fff;border:1px solid #ffffff66;border-radius:4px;padding:6px 12px;font:600 .85rem var(--body);cursor:pointer}
 #scanbar{position:sticky;top:0;z-index:15;background:#fff;padding:10px 18px;display:flex;gap:12px;align-items:center;box-shadow:0 2px 0 var(--ink)}
 #scanbar[hidden]{display:none}
-.usedhd{font:800 1.05rem var(--cond);margin:14px 0 4px;padding-top:10px;border-top:2px dashed #b7c0c8;color:#37474f}
-.ir.used .q{color:#37474f}
+.usedhd{font:800 1.05rem var(--cond);margin:14px 0 4px;padding:10px 10px;border-top:2px dashed var(--exp);color:var(--exp);background:#fbeaea;border-radius:6px}
+.ir.used{background:#fdf3f3;border-left:4px solid var(--exp);padding-left:8px}
+.ir.used .n,.ir.used .q{color:var(--exp)}
+.ir.used .n small{color:var(--exp)}
 #scanbar label{font-family:var(--cond);font-weight:800;font-size:1.15rem;white-space:nowrap}
 #scan{flex:1;min-width:0;font:600 1.25rem var(--body);padding:10px 12px;border:2px solid var(--ink);border-radius:6px}
 #kbd{font:600 .85rem var(--body);border:1px solid var(--rule);background:#fff;border-radius:6px;padding:10px 12px;cursor:pointer}
@@ -674,7 +676,7 @@ async function drawSummary(){
     const list=[...d.aircraft].sort((x,y)=>{const o=t=>{const i=S.aircraft.findIndex(a=>a.tail===t);return i<0?99:i};return o(x.tail)-o(y.tail)});
     const el2=$('#sumbody');if(!el2)return;
     el2.outerHTML=`<div id="sumbody"><div class="sum-top"><div class="box"><b>${d.total}</b><span>ITEMS SCANNED OUT</span></div>
-      <div class="box"><b>${d.used||0}</b><span>USED ON FLIGHTS</span></div>
+      <div class="box"><b style="color:var(--exp)">${d.used||0}</b><span>USED ON FLIGHTS</span></div>
       <div class="box"><b style="color:var(--soon)">${d.soon}</b><span>EXPIRE WITHIN 30 DAYS</span></div>
       <div class="box"><b style="color:var(--exp)">${d.expired}</b><span>EXPIRED</span></div></div>
       ${list.map(a=>`<div class="sc" style="--c:${col[a.tail]||'#455a64'}"><div class="hd"><span class="tl">${esc(a.tail)}</span>
