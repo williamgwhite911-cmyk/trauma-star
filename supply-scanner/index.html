@@ -40,7 +40,7 @@ header h1 span{font-weight:600;color:#9DB2C6}
 main{max-width:980px;margin:0 auto;padding:18px 16px 40px}
 .card{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:18px 20px;margin-bottom:14px}
 .hero{position:relative;overflow:hidden;padding:34px 24px 170px;min-height:340px}
-.hero.mini{min-height:250px;padding:26px 24px 130px}
+.hero.mini{min-height:230px;padding:26px 24px 90px}
 .hero>*:not(.scene):not(.photo){position:relative;z-index:1}
 .hero h1{font-size:2.8rem}.hero h2{font-size:2.2rem}
 .hero p{margin:10px 0 0;max-width:30em;color:var(--ink2)}
@@ -257,10 +257,7 @@ const learnKey=p=>p.isGS1&&p.gtin?p.gtin:p.raw;
 //#logic-end
 
 const PHOTO_HELI=`<div class="photo heli" aria-hidden="true"></div>`;
-const SCENE=`<div class="photo" aria-hidden="true"></div><div class="scene" aria-hidden="true"><svg viewBox="300 22 410 100" preserveAspectRatio="xMinYMax meet" xmlns="http://www.w3.org/2000/svg">
-<g fill="currentColor" opacity=".12"><path d="M470 92C470 66 500 52 540 52L600 52C640 52 668 64 682 84C688 92 680 100 668 100L490 100C478 100 470 98 470 92Z"/><path d="M474 76L336 62L334 72L474 90Z"/><path d="M336 62L318 32L334 32L354 62Z"/><rect x="534" y="42" width="14" height="10"/><rect x="498" y="112" width="170" height="5" rx="2"/><rect x="522" y="100" width="5" height="13"/><rect x="636" y="100" width="5" height="13"/></g>
-<g stroke="currentColor" opacity=".12" stroke-width="4" stroke-linecap="round" fill="none"><path d="M400 41L694 38"/><circle cx="326" cy="46" r="13" stroke-width="3"/></g>
-<path d="M606 58L648 58C660 58 670 68 674 80L606 80Z" fill="#fff" opacity=".6"/></svg></div>`;
+const PHOTO_ENGINE=`<div class="photo" aria-hidden="true"></div>`;
 
 /* ---------- configuration ---------- */
 const SB_URL='https://rlsbxdksztwezncpbdgu.supabase.co';
@@ -432,7 +429,7 @@ async function signIn(raw){
 function screenHome(){
   S.mode=null;S.pending=null;
   const saved=ls.get('ts_count',null);
-  render(`<div class="card hero mini"><h2>Hello, ${esc((S.user.name||S.user.call).split(' ')[0])}</h2><p>What would you like to do?</p>${SCENE}</div>
+  render(`<div class="card hero mini"><h2>Hello, ${esc((S.user.name||S.user.call).split(' ')[0])}</h2><p>What would you like to do?</p>${PHOTO_ENGINE}</div>
    <button class="btn" data-a="startCheckout">Check out supplies to an aircraft<small>Pick the aircraft, then scan each item as it leaves the closet</small></button>
    <button class="btn alt" data-a="startCount">Monthly inventory count<small>${saved?`Unfinished count at ${esc(saved.locLabel||saved.loc)} — you can resume it`:'Scan every item to count it and confirm expiration dates'}</small></button>
    <button class="btn alt" data-a="openInventory">Master inventory<small>What is in the supply closet and on each aircraft, with expiration dates</small></button>
