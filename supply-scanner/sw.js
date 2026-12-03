@@ -1,6 +1,6 @@
 // Keeps the scanner opening when the iPad has no signal. Network first, saved copy as fallback.
-const CACHE = 'ts-scanner-v4';
-const FILES = ['./', './index.html', './manifest.webmanifest', './photos/engine-9.jpeg', './photos/aw139.jpg',
+const CACHE = 'ts-scanner-v5';
+const FILES = ['./', './index.html', './manifest.webmanifest', './photos/engine-9.jpeg', './photos/aw139.jpg', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './fonts/barlow-condensed-latin-600-normal.woff2', './fonts/barlow-condensed-latin-800-normal.woff2',
   './fonts/barlow-latin-400-normal.woff2', './fonts/barlow-latin-600-normal.woff2', './fonts/barlow-latin-700-normal.woff2'];
 
