@@ -2116,16 +2116,29 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
     }
     var ib=ibwKg();
     if(af.indexOf('vt')>=0&&!isNaN(ib)&&ib>0)put('vt',Math.round(ib*parseFloat(vent.kg)));
+    var pd=!!(peds&&peds.zone),kg=isNaN(ib)?NaN:ib,m=vent.mode,sp=/SPONT|NIV|nCPAP/.test(m);
+    var rate=14;if(pd&&!isNaN(kg))rate=kg<6?35:kg<12?30:kg<20?25:kg<35?20:16;
+    if(m==='NIV-ST')rate=pd?rate:12;
+    var pc=pd?12:15;
+    put('rate',rate);
     put('fio2',100);
-    if(vent.mode!=='APRV'&&vent.mode!=='ASV')put('peep',5);
+    if(m==='APRV'){put('pres',25);put('peep',0);put('other','4 s / 0.5 s')}
+    else{
+      put('peep',5);
+      if(m==='DuoPAP'){put('pres',20);put('other','4 s')}
+      else put('pres',pc);
+    }
+    if(m==='ASV')put('other','100');
+    if(m==='HiFlowO2')put('other',pd&&!isNaN(kg)?Math.min(60,Math.round(kg*2)):40);
     put('psup',10);
     if(ch)saveVent();
     var n=[];
     if(af.indexOf('vt')>=0)n.push(isNaN(ib)?'Tidal volume: enter height and pick sex (or a pediatric zone) to fill it':'Tidal volume '+vent.kg+' mL/kg x '+ib.toFixed(1)+' kg = '+Math.round(ib*parseFloat(vent.kg))+' mL');
-    n.push('FiO2 100%');
-    if(af.indexOf('peep')>=0&&vent.mode!=='APRV'&&vent.mode!=='ASV')n.push('PEEP 5');
-    if(af.indexOf('psup')>=0)n.push('pressure support 10');
-    $('ventAutoNote').textContent=vent.mode?('Starting settings for '+vent.mode+': '+n.join(', ')+'. Rate and pressure control are yours to set. Change any number.'):'';
+    var AUTO=[['rate','rate'],['pres',null],['fio2','FiO2'],['peep',null],['psup','pressure support'],['other',null]];
+    AUTO.forEach(function(a){var k=a[0];if(k==='vt'||af.indexOf(k)<0||vent[k]===''||vent[k]===undefined)return;
+      var lb=(VLAB[k]&&VLAB[k][m])||({rate:'rate',pres:'pressure control',fio2:'FiO2',peep:'PEEP',psup:'pressure support',other:'other'})[k];
+      n.push(lb.replace(/ \(.*\)$/,'')+' '+vent[k]+({fio2:'%'}[k]||''))});
+    $('ventAutoNote').textContent=vent.mode?('Starting settings for '+vent.mode+': '+n.join(', ')+'. Every number can be changed. Starting points only: check them against the Medical Director\'s ventilator guidance and the patient.'):'';
   }
   $('ventKg').addEventListener('change',function(){vent.kg=$('ventKg').value;saveVent();ventAuto(false)});
   $('ventAutoBtn').addEventListener('click',function(){ventAuto(true)});
