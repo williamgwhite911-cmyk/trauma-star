@@ -512,6 +512,10 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
     <div class="card">
       <h2>Mode (Hamilton)</h2>
       <select id="ventMode"></select>
+      <label for="ventKg" style="margin-top:10px">Tidal volume goal (mL per kg of ideal body weight)</label>
+      <select id="ventKg"><option>5</option><option>6</option><option>7</option><option>8</option></select>
+      <div class="note" id="ventAutoNote" style="font-weight:700;margin-top:8px"></div>
+      <div class="actions" style="margin-top:8px"><button id="ventAutoBtn" type="button">Refill the settings for this mode</button></div>
     </div>
     <div class="card">
       <h2>Settings</h2>
@@ -2075,6 +2079,7 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
   var _um=updateMeas;updateMeas=function(){_um.apply(this,arguments);try{paintCauses()}catch(e){}};
   function renderVent(){
     $('ventMode').value=vent.mode||'';
+    $('ventKg').value=vent.kg||'5';
     applyVentMode();
     renderCuff();try{paintCauses()}catch(e){}
     ['ahp','alp','amvl','amvh','aapn'].forEach(function(k){$('vent-'+k).value=vent[k]||''});
@@ -2097,8 +2102,36 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
     var o=document.createElement('option');o.value='';o.textContent='Select\u2026';s.appendChild(o);
     VMODES.forEach(function(m){var op=document.createElement('option');op.value=m;op.textContent=m;s.appendChild(op)});
   })();
-  $('ventMode').addEventListener('change',function(){vent.mode=$('ventMode').value;applyVentMode();saveVent()});
-  VF.forEach(function(k){$('vent-'+k).addEventListener('input',function(){vent[k]=$('vent-'+k).value;saveVent();$('ventIbw').textContent=ibwNote()})});
+  /* starting settings by mode: Vt from ideal body weight, FiO2 100, PEEP 5, pressure support 10 */
+  function ventAuto(force){
+    if(!vent.mode)return;
+    if(!vent.auto)vent.auto={};
+    if(!vent.kg)vent.kg='5';
+    var af=MODEFIELDS[vent.mode]||[],ch=false,parts=[];
+    function put(k,v){
+      if(af.indexOf(k)<0)return;
+      var cur=vent[k];
+      if(force||!cur||vent.auto[k]){if(String(cur)!==String(v)){vent[k]=String(v);ch=true}vent.auto[k]=true;$('vent-'+k).value=vent[k]}
+      if(vent.auto[k]||force)parts.push(k)
+    }
+    var ib=ibwKg();
+    if(af.indexOf('vt')>=0&&!isNaN(ib)&&ib>0)put('vt',Math.round(ib*parseFloat(vent.kg)));
+    put('fio2',100);
+    if(vent.mode!=='APRV'&&vent.mode!=='ASV')put('peep',5);
+    put('psup',10);
+    if(ch)saveVent();
+    var n=[];
+    if(af.indexOf('vt')>=0)n.push(isNaN(ib)?'Tidal volume: enter height and pick sex (or a pediatric zone) to fill it':'Tidal volume '+vent.kg+' mL/kg x '+ib.toFixed(1)+' kg = '+Math.round(ib*parseFloat(vent.kg))+' mL');
+    n.push('FiO2 100%');
+    if(af.indexOf('peep')>=0&&vent.mode!=='APRV'&&vent.mode!=='ASV')n.push('PEEP 5');
+    if(af.indexOf('psup')>=0)n.push('pressure support 10');
+    $('ventAutoNote').textContent=vent.mode?('Starting settings for '+vent.mode+': '+n.join(', ')+'. Rate and pressure control are yours to set. Change any number.'):'';
+  }
+  $('ventKg').addEventListener('change',function(){vent.kg=$('ventKg').value;saveVent();ventAuto(false)});
+  $('ventAutoBtn').addEventListener('click',function(){ventAuto(true)});
+  setInterval(function(){try{if($('tab-vent').classList.contains('active')||$('tab-vent').offsetParent){var k=document.activeElement&&document.activeElement.id;if(!/^vent-/.test(k||''))ventAuto(false)}}catch(e){}},900);
+  $('ventMode').addEventListener('change',function(){vent.mode=$('ventMode').value;applyVentMode();saveVent();ventAuto(false)});
+  VF.forEach(function(k){$('vent-'+k).addEventListener('input',function(){vent[k]=$('vent-'+k).value;if(vent.auto)vent.auto[k]=false;saveVent();$('ventIbw').textContent=ibwNote()})});
   function renderCuff(){
     $('vent-ett').value=vent.ett||'';$('vent-depth').value=vent.depth||'';
     var box=$('cuffList');box.innerHTML='';
