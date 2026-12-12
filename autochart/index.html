@@ -534,6 +534,7 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
         <div><label for="vent-ett">Tube size (mm)</label><input id="vent-ett" inputmode="decimal" autocomplete="off"></div>
         <div><label for="vent-depth">Depth at teeth / lip (cm)</label><input id="vent-depth" inputmode="decimal" autocomplete="off"></div>
       </div>
+      <div class="note" id="ettAutoNote" style="font-weight:700"></div>
       <label for="vent-cuff">Cuff pressure (cmH2O)</label>
       <input id="vent-cuff" inputmode="decimal" autocomplete="off" placeholder="Enter a reading">
       <div class="actions" style="margin-top:12px"><button id="cuffLog" class="primary">Log cuff pressure (stamps the time)</button></div>
@@ -3747,7 +3748,33 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
     var g=airFlags();if(g.length)L.push('Airway documentation gaps: '+g.join('; ')+'.');
     return L;
   }
+/* tube size and depth fill in on their own: adult male 8.0 at 23 cm, adult female 7.0 at 21 cm (no sex picked: 7.5 at 22); child from the Pedi-Aid color zone, depth 3 x tube size. Never overwrites a number you changed. */
+  function ettAuto(){
+    var k=ventKid(),ett='',dep='',why='';
+    if(k.kid){
+      var z=null;
+      try{
+        if(peds&&peds.zone)PD.zones.forEach(function(q){if(q.k===peds.zone)z=q});
+        if(!z){var w=pedsKg();if(isNaN(w))w=ptKgPre();if(!isNaN(w))z=zoneForKg(w)}
+        if(!z&&!isNaN(k.yrs))PD.zones.forEach(function(q){if(k.yrs>=q.hv[0]&&k.yrs<q.hv[1])z=q});
+      }catch(e){}
+      if(z){var n=parseFloat(String(z.ett).match(/[\d.]+/));if(n>0){ett=n.toFixed(1);dep=String(Math.round(n*3*2)/2);why='Child, '+z.l+' zone: '+z.ett+'. Depth is 3 x the tube size.'}}
+      else if(!isNaN(k.yrs)&&k.yrs>=12){ett='6.5';dep='19.5';why='Age 12 or older child: 6.5 cuffed, depth 3 x the tube size.'}
+    }else{
+      if(vent.sex==='Male'){ett='8.0';dep='23';why='Adult male: 8.0, 23 cm at the teeth.'}
+      else if(vent.sex==='Female'){ett='7.0';dep='21';why='Adult female: 7.0, 21 cm at the teeth.'}
+      else{ett='7.5';dep='22';why='Adult, sex not picked (Ventilator tab): 7.5, 22 cm. Pick sex to refine.'}
+    }
+    var ch=false;
+    if(ett&&(!vent.ett||vent.ett===vent.ettA)){if(vent.ett!==ett)ch=true;vent.ett=ett;vent.ettA=ett}
+    if(dep&&(!vent.depth||vent.depth===vent.depA)){if(vent.depth!==dep)ch=true;vent.depth=dep;vent.depA=dep}
+    if(ch)saveVent();
+    var nt=$('ettAutoNote');if(nt)nt.textContent=why?('Auto-filled: '+why+' Check it against the tube you used and change it if different.'):'';
+    return ch;
+  }
+  setInterval(function(){try{if(ettAuto()){var a=$('vent-ett');if(a&&document.activeElement!==a)a.value=vent.ett||'';var b=$('vent-depth');if(b&&document.activeElement!==b)b.value=vent.depth||''}}catch(e){}},1000);
   function renderAir(){
+    try{ettAuto()}catch(e){}
     var box=$('airBody');box.innerHTML='';
     (function(){var c=pel('div');c.className='card';c.id='airSize';c.appendChild(pel('h2','Patient size'));
       var sg=document.createElement('div');sg.className='seg two stdBtns';
