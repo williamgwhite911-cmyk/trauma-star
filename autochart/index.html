@@ -522,7 +522,7 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
       <div id="vwrap-vt"><label for="vent-vt" id="vlab-vt">Tidal volume (mL)</label><input id="vent-vt" inputmode="decimal" autocomplete="off"></div>
       <div id="vwrap-pres"><label for="vent-pres" id="vlab-pres">Pressure control (cmH2O)</label><input id="vent-pres" inputmode="decimal" autocomplete="off"></div>
       <div id="vwrap-psup"><label for="vent-psup" id="vlab-psup">Pressure support (cmH2O)</label><input id="vent-psup" inputmode="decimal" autocomplete="off"></div>
-      <div id="vwrap-rate"><label for="vent-rate" id="vlab-rate">Rate (breaths/min)</label><input id="vent-rate" inputmode="decimal" autocomplete="off"></div>
+      <div id="vwrap-rate"><label for="vent-rate" id="vlab-rate">Rate (breaths/min)</label><select id="vent-rate"></select></div>
       <div id="vwrap-fio2"><label for="vent-fio2" id="vlab-fio2">FiO2 (%)</label><input id="vent-fio2" inputmode="decimal" autocomplete="off"></div>
       <div id="vwrap-peep"><label for="vent-peep" id="vlab-peep">PEEP (cmH2O)</label><input id="vent-peep" inputmode="decimal" autocomplete="off"></div>
       <div id="vwrap-other"><label for="vent-other" id="vlab-other">Other settings</label><input id="vent-other" autocomplete="off"></div>
@@ -2080,6 +2080,7 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
   function renderVent(){
     $('ventMode').value=vent.mode||'';
     $('ventKg').value=vent.kg||'5';
+    rebuildRate();
     applyVentMode();
     renderCuff();try{paintCauses()}catch(e){}
     ['ahp','alp','amvl','amvh','aapn'].forEach(function(k){$('vent-'+k).value=vent[k]||''});
@@ -2102,6 +2103,38 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
     var o=document.createElement('option');o.value='';o.textContent='Select\u2026';s.appendChild(o);
     VMODES.forEach(function(m){var op=document.createElement('option');op.value=m;op.textContent=m;s.appendChild(op)});
   })();
+  /* breath rate: adults 8 to 30 (start 16); children by age from the Pedi-Aid ventilator card (infant 25-30, toddler 20-25, child 15-20, adolescent 12-16) */
+  function ventKid(){
+    var yrs=NaN,dv=$('pt-dob').value;
+    if(dv){var d0=new Date(dv+'T00:00:00'),r0=$('date').value?new Date($('date').value+'T00:00:00'):new Date();if(!isNaN(d0)&&d0<=r0)yrs=(r0-d0)/31557600000}
+    if(isNaN(yrs))try{yrs=typedYears()}catch(e){}
+    if(isNaN(yrs)&&peds&&peds.zone){try{PD.zones.forEach(function(z){if(z.k===peds.zone)yrs=(z.hv[0]+z.hv[1])/2})}catch(e){}}
+    return {kid:(!isNaN(yrs)&&yrs<18)||!!(peds&&peds.zone),yrs:yrs};
+  }
+  function ventRateStart(){
+    var k=ventKid();if(!k.kid)return 16;
+    var y=k.yrs;if(isNaN(y)){var kg=ibwKg();return isNaN(kg)?20:(kg<12?30:kg<20?25:kg<35?20:16)}
+    return y<1?30:y<3?25:y<12?20:16;
+  }
+  function rebuildRate(){
+    var sel=$('vent-rate'),k=ventKid(),sig=k.kid?'c':'a';
+    var cur=vent.rate||sel.value;
+    if(sel.getAttribute('data-sig')!==sig){
+      sel.setAttribute('data-sig',sig);sel.innerHTML='';
+      var o0=document.createElement('option');o0.value='';o0.textContent='Select\u2026';sel.appendChild(o0);
+      var lo=k.kid?12:8,hi=30;
+      for(var i=lo;i<=hi;i++){
+        var o=document.createElement('option');o.value=String(i);
+        var t=String(i);
+        if(k.kid){var b=[];if(i>=25&&i<=30)b.push('infant');if(i>=20&&i<=25)b.push('toddler');if(i>=15&&i<=20)b.push('child');if(i>=12&&i<=16)b.push('adolescent');if(b.length)t+='  ('+b.join(', ')+')'}
+        o.textContent=t;sel.appendChild(o);
+      }
+      var lb=$('vlab-rate');if(lb)lb.setAttribute('data-kid',k.kid?'1':'');
+    }
+    if(cur&&!sel.querySelector('option[value="'+cur+'"]')){var ox=document.createElement('option');ox.value=cur;ox.textContent=cur;sel.appendChild(ox)}
+    sel.value=cur||'';
+    var d=$('vlab-rate');if(d&&!(VLAB.rate&&VLAB.rate[vent.mode]))d.textContent=k.kid?'Rate, breaths/min (child, by age)':'Rate, breaths/min (adult, 8 to 30)';
+  }
   /* starting settings by mode: Vt from ideal body weight, FiO2 100, PEEP 5, pressure support 10 */
   function ventAuto(force){
     if(!vent.mode)return;
@@ -2116,9 +2149,9 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
     }
     var ib=ibwKg();
     if(af.indexOf('vt')>=0&&!isNaN(ib)&&ib>0)put('vt',Math.round(ib*parseFloat(vent.kg)));
-    var pd=!!(peds&&peds.zone),kg=isNaN(ib)?NaN:ib,m=vent.mode,sp=/SPONT|NIV|nCPAP/.test(m);
-    var rate=14;if(pd&&!isNaN(kg))rate=kg<6?35:kg<12?30:kg<20?25:kg<35?20:16;
-    if(m==='NIV-ST')rate=pd?rate:12;
+    rebuildRate();
+    var pd=ventKid().kid,kg=isNaN(ib)?NaN:ib,m=vent.mode,sp=/SPONT|NIV|nCPAP/.test(m);
+    var rate=ventRateStart();
     var pc=pd?12:15;
     put('rate',rate);
     put('fio2',100);
