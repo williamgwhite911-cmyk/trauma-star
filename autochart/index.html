@@ -1990,7 +1990,7 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
   if(!vent.meas)vent.meas=[];
   function saveVent(){save(VKEY,vent);$('saved').textContent='Saved on this device'}
   function htCm(){var h=parseFloat($('pt-ht').value);if(isNaN(h))return NaN;return state.htu==='cm'?h:h*2.54}
-  function ibwKg(){if(peds&&peds.zone&&!isNaN(pedsKg()))return pedsKg();var h=htCm();if(isNaN(h)||!vent.sex)return NaN;return (vent.sex==='Male'?50:45.5)+0.91*(h-152.4)}
+  function ibwKg(){if(peds&&peds.zone&&!isNaN(pedsKg())&&ventKid().kid)return pedsKg();var h=htCm();if(isNaN(h)||!vent.sex)return NaN;return (vent.sex==='Male'?50:45.5)+0.91*(h-152.4)}
   function vdesc(o){
     var p=[],af=MODEFIELDS[o.mode];
     function ok(k){return !af||af.indexOf(k)>=0}
@@ -2007,7 +2007,7 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
   }
   function ibwNote(){
     var i=ibwKg(),vt=parseFloat(vent.vt);
-    if(peds&&peds.zone&&!isNaN(pedsKg())){var pt0='Pediatric: length-based weight '+i.toFixed(1)+' kg ('+peds.zone+' zone)';if(!isNaN(vt))pt0+='. Tidal volume '+(vt/i).toFixed(1)+' mL/kg';return pt0+'.'}
+    if(peds&&peds.zone&&!isNaN(pedsKg())&&ventKid().kid){var pt0='Pediatric: length-based weight '+i.toFixed(1)+' kg ('+peds.zone+' zone)';if(!isNaN(vt))pt0+='. Tidal volume '+(vt/i).toFixed(1)+' mL/kg';return pt0+'.'}
     if(isNaN(htCm()))return 'Enter the height on Pre-Flight and pick sex to see the ideal body weight.';
     var hh=htCm(),im=50+0.91*(hh-152.4),ifm=45.5+0.91*(hh-152.4);
     function rg(w){return Math.round(w*6)+' to '+Math.round(w*8)+' mL'}
@@ -2109,8 +2109,10 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
     var yrs=NaN,dv=$('pt-dob').value;
     if(dv){var d0=new Date(dv+'T00:00:00'),r0=$('date').value?new Date($('date').value+'T00:00:00'):new Date();if(!isNaN(d0)&&d0<=r0)yrs=(r0-d0)/31557600000}
     if(isNaN(yrs))try{yrs=typedYears()}catch(e){}
-    if(isNaN(yrs)&&peds&&peds.zone){try{PD.zones.forEach(function(z){if(z.k===peds.zone)yrs=(z.hv[0]+z.hv[1])/2})}catch(e){}}
-    return {kid:(!isNaN(yrs)&&yrs<18)||!!(peds&&peds.zone),yrs:yrs};
+    if(isNaN(yrs)&&peds&&peds.zone&&!(ptKgPre()>36)){try{PD.zones.forEach(function(z){if(z.k===peds.zone)yrs=(z.hv[0]+z.hv[1])/2})}catch(e){}}
+    var wk=ptKgPre(),kid;
+    if(!isNaN(yrs))kid=yrs<18;else if(!isNaN(wk)&&wk>36)kid=false;else kid=!!(peds&&peds.zone);
+    return {kid:kid,yrs:yrs};
   }
   function ventRateStart(){
     var k=ventKid();if(!k.kid)return 16;
@@ -3695,7 +3697,9 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
   /* backup airway plan: primary ETT, secondary i-gel, tertiary cric (needle under 12, surgical 12 and over) */
   var IGELT=[[1,2,5],[1.5,5,12],[2,10,25],[2.5,25,35],[3,30,60],[4,50,90],[5,90,999]];
   function airPlan(){
-    var z=pzone(),age=ptAgeYears(),kg=z?pedsKg():ptKgPre();
+    var z=pzone(),age=ptAgeYears(),wk0=ptKgPre();
+    if(z&&((!isNaN(age)&&age>=18)||(isNaN(age)&&!isNaN(wk0)&&wk0>36)))z=null;
+    var kg=z?pedsKg():ptKgPre();
     if(isNaN(kg))kg=pedsKg();
     var o={src:'',kg:kg};
     var needle=!isNaN(age)?age<12:(z?z.hv[1]<=12:(!isNaN(kg)?kg<40:false));
