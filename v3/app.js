@@ -63,8 +63,11 @@ function medCard(x){
   else if(c.need){right='<div class="res need">Enter weight<small>'+esc(asWritten(x.d))+'</small></div>';}
   else{right='<div class="res"><span class="big">'+esc(c.res)+'</span>'+(c.sub?'<small>'+esc(c.sub)+'</small>':'')+'<small class="wr">'+esc(asWritten(x.d))+'</small></div>';}
   const badges=(x.ts?'<span class="b ts">TRAUMA STAR ONLY</span>':'')+(x.src==='F'&&!x.ts?'<span class="b fm">FORMULARY</span>':'');
-  return '<div class="med"><div class="mh"><b>'+esc(x.n)+'</b>'+(x.r?'<span class="rt">'+esc(x.r)+'</span>':'')+badges+'</div>'+right+(x.note?'<div class="note">'+esc(x.note)+'</div>':'')+'</div>';
+  return '<div class="med"><div class="mh"><b>'+esc(x.n)+'</b>'+(x.r?'<span class="rt">'+esc(x.r)+'</span>':'')+badges+'</div>'+right+(x.note?'<div class="note'+pend(x.note)+'">'+esc(x.note)+'</div>':'')+'</div>';
 }
+
+// a limit still waiting for the Medical Director's signature stands out from ordinary notes
+function pend(t){return /PENDING MEDICAL DIRECTOR/.test(t)?' pend':'';}
 
 // ---------- search index ----------
 const ALIAS={
@@ -299,7 +302,7 @@ function renderFormulary(rest){
     }).join('');
     const used=PROTOCOLS.filter(p=>[].concat(p.meds.a,p.meds.p).some(x=>f.match.some(k=>x.n.toLowerCase().indexOf(k)>=0)));
     return '<details class="fd" '+(i===open?'open':'')+' id="f'+i+'"><summary><b>'+esc(f.n)+'</b><span class="cls">'+esc(f.cls)+'</span></summary><div class="fb">'+
-      '<div class="ind"><b>Indications:</b> '+esc(f.ind)+'</div>'+(f.route?'<div class="route">ROUTE: '+esc(f.route)+'</div>':'')+lines+(f.notes?'<div class="note">'+esc(f.notes)+'</div>':'')+
+      '<div class="ind"><b>Indications:</b> '+esc(f.ind)+'</div>'+(f.route?'<div class="route">ROUTE: '+esc(f.route)+'</div>':'')+lines+(f.notes?'<div class="note'+pend(f.notes)+'">'+esc(f.notes)+'</div>':'')+
       (used.length?'<div class="used"><b>Used in:</b> '+used.map(p=>'<a href="#/p/'+p.id+'?m=1">'+esc(p.title)+'</a>').join(' · ')+'</div>':'')+'</div></details>';
   }).join('');
   h+='<h2 class="sec">Ground + HEMS shared medications</h2>'+sect(false)+'<h2 class="sec ts">Trauma Star–only medications</h2>'+sect(true);

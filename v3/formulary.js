@@ -29,7 +29,7 @@ const FORMULARY=[
 {n:'Epinephrine 1:1,000',match:['1:1,000','epinephrine 1:1'],cls:'Alpha/Beta agonist',ind:'Anaphylaxis, severe asthma',
  a:[['Dose','0.3 mg IM',1]],p:[['Dose','0.01 mg/kg|max 0.3 mg',1]],conc:1,notes:'May repeat q5–10 min in anaphylaxis'},
 {n:'Epinephrine 1:10,000',match:['1:10,000'],cls:'Alpha/Beta agonist',ind:'Cardiac arrest',
- a:[['Dose','1 mg IV/IO q3–5 min']],p:[['Dose','0.01 mg/kg',0.1]],conc:0.1,notes:'Follow ACLS/PALS timing'},
+ a:[['Arrest','1 mg IV/IO q3–5 min'],['Drip, formulary p. 150','1-10 mcg/min'],['Drip, allergic reaction p. 35','5-15 mcg/min']],p:[['Arrest','0.01 mg/kg',0.1],['Drip, formulary p. 150','0.05-1 mcg/kg/min']],conc:0.1,notes:'Follow ACLS/PALS timing. ⚠ DRIP LIMIT PENDING MEDICAL DIRECTOR. Formulary p. 150 stops at 10 mcg/min; the allergic reaction page goes to 15.'},
 {n:'Fentanyl',match:['fentanyl'],cls:'Opioid analgesic',ind:'Moderate to severe pain; burns; trauma (with BP tolerance)',
  a:[['Dose','1 mcg/kg IV/IN (repeat as needed)']],p:[['Dose','1 mcg/kg']],notes:'Monitor respiratory status; caution in hypotension. Protocols (Pain Mgmt) allow 1–3 mcg/kg adult'},
 {n:'Glucagon',match:['glucagon'],cls:'Hormone (increases blood glucose; beta-blocker antagonist)',ind:'Hypoglycemia without IV access; Beta-blocker overdose',
@@ -58,7 +58,7 @@ const FORMULARY=[
  notes:'⚠ Differs from protocol pages 119 & 121: protocols give 2 g IV/IO over 10 min for patients ≥12 years'},
 // ---- Trauma Star only ----
 {n:'Norepinephrine (Levophed)',ts:true,match:['norepinephrine'],cls:'Vasopressor',ind:'Shock (septic, cardiogenic, distributive)',
- a:[['Infusion','0.02-0.1 mcg/kg/min']],p:[['Infusion (same mcg/kg/min)','0.02-0.1 mcg/kg/min']],notes:'First-line pressor for HEMS. Ground protocols use 5–30 mcg/min'},
+ a:[['Shock (pp. 48, 57, 60, 77)','5-30 mcg/min'],['Bradycardia (p. 55)','8-16 mcg/min'],['Formulary p. 174','2-50 mcg/min']],p:[['Formulary p. 174','0.02-0.1 mcg/kg/min']],notes:'⚠ LIMIT PENDING MEDICAL DIRECTOR. The shock pages stop at 30 mcg/min and this formulary page goes to 50. Above 30, call medical control. Not for low pressure from blood loss.'},
 {n:'Nicardipine',ts:true,match:['nicardipine'],cls:'Calcium channel blocker (vasodilator)',ind:'Hypertensive emergencies, stroke transport (BP control)',
  a:[['Dose','Start 2.5–5 mg/hr, titrate q5 min; max 15 mg/hr']],p:[['Dose','Not typically prehospital']],notes:''},
 {n:'Esmolol',ts:true,match:['esmolol'],cls:'Beta-1 blocker, ultra–short-acting',ind:'Tachyarrhythmias, AF/flutter rate control (HEMS)',

@@ -21,7 +21,7 @@ allergic:{
     m(EPI1000,'IM','0.3 mg (0.3 mL)','Moderate/Severe. May repeat 2x prn q5 min. Contraindicated: hypotension from blood loss',{conc:1}),
     m('Albuterol','Neb','1 premixed dose (2.5 mg)','Moderate/Severe. May repeat prn'),
     m('Methylprednisolone (Solu-Medrol)','IV/IO/IM/PO','125 mg','Over 2 min IV/IO'),
-    m('Epinephrine infusion','IV/IO','5-15 mcg/min','Severe: if not responsive to IM dose'),
+    m('Epinephrine infusion','IV/IO','5-15 mcg/min','Severe: if not responsive to IM dose. LIMIT PENDING MEDICAL DIRECTOR. This page says 5-15; formulary p. 150 says 1-10'),
     NS('20 mL/kg','Severe. Titrate to effect. May repeat 1x prn')],
  p:[m('Diphenhydramine (Benadryl)','IV/IO/IM','1 mg/kg|max 50 mg','Mild. Over 2 min IV/IO. May repeat. Contraindicated: neonates'),
     m(EPI1000,'IM','0.01 mg/kg|max 0.3 mg','Moderate/Severe. May repeat 2x prn q5 min. Contraindicated: hypotension from blood loss',{conc:1}),
@@ -94,11 +94,11 @@ sepsis:{
     m('Norepinephrine (Levophed) infusion','IV','5-30 mcg/min','If remains hypotensive (if available). Contraindicated: hypotension from blood loss'),
     m('Ceftriaxone (Rocephin)','IV/IO','2 g in 100 mL NS','Over 10 min via 10 gtt set (if available). Not in Formulary. Contraindicated: cephalosporin allergy'),
     F('Dopamine','IV','5-20 mcg/kg/min','Formulary: shock refractory to fluids when Epi/Norepi unavailable',{src:'F'}),
-    T('Norepinephrine (HEMS)','IV','0.02-0.1 mcg/kg/min','Formulary Trauma Star: first-line pressor for HEMS')],
+    T('Norepinephrine (Levophed)','IV','2-50 mcg/min','LIMIT PENDING MEDICAL DIRECTOR. Formulary p. 174. Shock pages stop at 30: above 30 mcg/min, call medical control')],
  p:[NS('20 mL/kg','Regardless of BP (infant/neonate 10 mL/kg over 10 min). May repeat x2 for age-appropriate hypotension'),
     m('Acetaminophen','PO','15 mg/kg','If febrile (if available)'),
     m('Epinephrine infusion','IV/IO','0.1-1 mcg/kg/min','If remains hypotensive. Titrate to effect'),
-    T('Norepinephrine (HEMS)','IV','0.02-0.1 mcg/kg/min','Formulary Trauma Star: same mcg/kg/min for peds')]},
+    T('Norepinephrine (Levophed)','IV','0.02-0.1 mcg/kg/min','Children only. Formulary p. 174')]},
 
 stroke:{
  a:[m('Labetalol','IV/IO','10 mg','SBP >220 or DBP >120 + stroke signs. Slow. May repeat x1 after 10 min; target <185/105. NOT if HR <60 or AV block. Not in Formulary'),
@@ -126,7 +126,7 @@ brady:{
     m('Ketamine','IN/IM','1-2 mg/kg','If Versed fails to sedate'),
     m('Fentanyl','IV/IO','1-3 mcg/kg','Pacing pain. May repeat once'),
     m('Norepinephrine infusion','IV','8-16 mcg/min','No response to atropine/pacing. Titrate to SBP 90'),
-    T('Norepinephrine (HEMS)','IV','0.02-0.1 mcg/kg/min','Formulary Trauma Star')],
+    T('Norepinephrine (Levophed)','IV','2-50 mcg/min','LIMIT PENDING MEDICAL DIRECTOR. Formulary p. 174. Shock pages stop at 30: above 30 mcg/min, call medical control')],
  p:[m(EPI10,'IV/IO','0.01 mg/kg (0.1 mL/kg)','After oxygenation/ventilation fails. Repeat q3–5 min prn',{conc:0.1}),
     m('Atropine','IV/IO','0.02 mg/kg|min 0.1 mg|max 0.5 mg','2°/3° AV block. May repeat x1'),
     m('Midazolam (Versed)','IV/IO/IN/IM','0.1 mg/kg|max 3 mg','Sedation for pacing. Max total 6 mg. Contraindicated in hypotension')]},
@@ -134,7 +134,7 @@ brady:{
 cardshock:{
  a:[m('Norepinephrine infusion','IV','5-30 mcg/min','LV failure: pulmonary edema + hypotension. Titrate to SBP 90 (if available). Not for hemorrhage'),
     F('Dopamine','IV','5-20 mcg/kg/min','Formulary: when Epi/Norepi unavailable'),
-    T('Norepinephrine (HEMS)','IV','0.02-0.1 mcg/kg/min','Formulary Trauma Star: first-line pressor for HEMS')],
+    T('Norepinephrine (Levophed)','IV','2-50 mcg/min','LIMIT PENDING MEDICAL DIRECTOR. Formulary p. 174. Shock pages stop at 30: above 30 mcg/min, call medical control')],
  p:[m('Epinephrine infusion','IV/IO','0.1-1 mcg/kg/min','Titrate to effect')]},
 
 htn:{
@@ -245,7 +245,7 @@ post_a:{
     m('Norepinephrine infusion','IV/IO','5-30 mcg/min','Titrate to SBP 90 if no response to fluids'),
     m('Amiodarone infusion','IV','150 mg','Post VF/VT if no bolus given in arrest: over 10 min'),
     m('Magnesium Sulfate','IV/IO','2 g','Post Torsades if none given: over 5 min'),
-    T('Norepinephrine (HEMS)','IV','0.02-0.1 mcg/kg/min','Formulary Trauma Star')],
+    T('Norepinephrine (Levophed)','IV','2-50 mcg/min','LIMIT PENDING MEDICAL DIRECTOR. Formulary p. 174. Shock pages stop at 30: above 30 mcg/min, call medical control')],
  p:[]},
 
 post_p:{
@@ -409,7 +409,7 @@ txa:{
 neuro:{
  a:[NS('20 mL/kg','May repeat 2x prn'),
     m('Norepinephrine infusion','IV','5-30 mcg/min','If remains hypotensive. Not for blood-loss hypotension'),
-    T('Norepinephrine (HEMS)','IV','0.02-0.1 mcg/kg/min','Formulary Trauma Star')],
+    T('Norepinephrine (Levophed)','IV','2-50 mcg/min','LIMIT PENDING MEDICAL DIRECTOR. Formulary p. 174. Shock pages stop at 30: above 30 mcg/min, call medical control')],
  p:[NS('20 mL/kg','May repeat 2x prn for age-appropriate hypotension'),
     m('Epinephrine infusion','IV/IO','0.1-1 mcg/kg/min','If remains hypotensive. Titrate to effect')]},
 pregtrauma:{
