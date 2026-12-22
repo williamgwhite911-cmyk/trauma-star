@@ -72,5 +72,5 @@ const FORMULARY=[
 {n:'Terbutaline',ts:true,match:['terbutaline'],cls:'Beta-2 agonist',ind:'Severe asthma/bronchospasm (HEMS). Pre-term labor / tocolysis appears only in the app’s DRAFT Pre-Term Labor section (not in V42) — medical control order required',route:'SUBCUTANEOUS (SQ) ONLY — NOT IV',
  a:[['Dose','0.25 mg SQ (subcutaneous) — NOT IV; may repeat']],p:[['Dose','Weight-based per protocol']],notes:'Handtevy audit note: no protocol section lists terbutaline for cessation of labor'},
 {n:'Sedation & Paralytic Drips (HEMS)',ts:true,match:['drip'],cls:'HEMS infusions',ind:'Post-intubation sedation / paralysis',
- a:[['Ketamine drip','0.5-1 mg/kg/hr'],['Versed drip','0.05-0.1 mg/kg/hr'],['Fentanyl drip','1-2 mcg/kg/hr'],['Rocuronium drip','5-12 mcg/kg/min']],p:[['Same weight-based drips','See adult lines']],notes:''},
+ a:[['Ketamine drip','0.5-1 mg/kg/hr'],['Versed drip','0.05-0.1 mg/kg/hr'],['Fentanyl drip','1-2 mcg/kg/hr'],['Rocuronium drip','5-12 mcg/kg/min']],p:[['Same weight-based drips','See adult lines']],notes:'⚠ LIMITS PENDING MEDICAL DIRECTOR for Versed, fentanyl and rocuronium. These ranges are from the older formulary. The newer one has rocuronium at 4-16 mcg/kg/min (p. 177) and lists only bolus doses for Versed and fentanyl.'},
 ];

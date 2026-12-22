@@ -335,9 +335,9 @@ airway_a:{
     m('Midazolam (Versed)','IV/IO','5 mg','Post-intubation sedation; may repeat x1. Also 5 mg IVP as induction alternative'),
     m('Ketamine infusion','IV','0.1-4 mg/kg/hr','Post-intubation sedation'),
     T('Ketamine drip (HEMS)','IV','0.5-1 mg/kg/hr','Formulary Trauma Star sedation drip'),
-    T('Versed drip (HEMS)','IV','0.05-0.1 mg/kg/hr','Formulary Trauma Star sedation drip'),
-    T('Fentanyl drip (HEMS)','IV','1-2 mcg/kg/hr','Formulary Trauma Star sedation drip'),
-    T('Rocuronium drip (HEMS)','IV','5-12 mcg/kg/min','Formulary Trauma Star paralytic drip')],
+    T('Versed drip (HEMS)','IV','0.05-0.1 mg/kg/hr','LIMIT PENDING MEDICAL DIRECTOR. This range is from the older formulary. The newer one lists Versed as bolus doses only'),
+    T('Fentanyl drip (HEMS)','IV','1-2 mcg/kg/hr','LIMIT PENDING MEDICAL DIRECTOR. This range is from the older formulary. The newer one lists fentanyl as bolus doses only'),
+    T('Rocuronium drip (HEMS)','IV','5-12 mcg/kg/min','LIMIT PENDING MEDICAL DIRECTOR. The older formulary says 5-12. The newer one (p. 177) says 4-16. Never without sedation')],
  p:[]},
 airway_p:{
  a:[],
@@ -349,9 +349,9 @@ airway_p:{
     m('Midazolam (Versed)','IV/IO','0.1 mg/kg','Post-intubation sedation / alternate. May repeat x1'),
     m('Ketamine infusion','IV','0.1-2 mg/kg/hr','Post-intubation sedation'),
     T('Ketamine drip (HEMS)','IV','0.5-1 mg/kg/hr','Formulary Trauma Star'),
-    T('Versed drip (HEMS)','IV','0.05-0.1 mg/kg/hr','Formulary Trauma Star'),
-    T('Fentanyl drip (HEMS)','IV','1-2 mcg/kg/hr','Formulary Trauma Star'),
-    T('Rocuronium drip (HEMS)','IV','5-12 mcg/kg/min','Formulary Trauma Star')]},
+    T('Versed drip (HEMS)','IV','0.05-0.1 mg/kg/hr','LIMIT PENDING MEDICAL DIRECTOR. This range is from the older formulary. The newer one lists Versed as bolus doses only'),
+    T('Fentanyl drip (HEMS)','IV','1-2 mcg/kg/hr','LIMIT PENDING MEDICAL DIRECTOR. This range is from the older formulary. The newer one lists fentanyl as bolus doses only'),
+    T('Rocuronium drip (HEMS)','IV','5-12 mcg/kg/min','LIMIT PENDING MEDICAL DIRECTOR. The older formulary says 5-12. The newer one (p. 177) says 4-16. Never without sedation')]},
 
 // ---------- ENVIRONMENTAL ----------
 heat:{
