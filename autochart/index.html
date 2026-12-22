@@ -109,6 +109,7 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
 </div>
 <nav id="nav">
   <button class="active" data-tab="pre">Pre-Flight</button>
+  <button data-tab="steps" style="font-weight:800">Steps</button>
   <button data-tab="qi" id="qiBtn" style="font-weight:800">QI</button>
   <button data-tab="times">Times</button>
   <button data-tab="air">Intubation</button>
@@ -607,6 +608,7 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
     </div>
   </section>
 
+  <section class="tab" id="tab-steps"><div id="stepBody"></div></section>
   <section class="tab" id="tab-narc"><div id="narcBody"></div></section>
   <section class="tab" id="tab-vs"><div id="vsBody"></div></section>
   <section class="tab" id="tab-air"><div id="airBody"></div></section>
@@ -674,7 +676,8 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
   </section>
   <section class="tab" id="tab-narr">
     <div class="card">
-      <h2>Standard statements (added to every chart)</h2>
+      <h2>Standard statements</h2>
+      <div class="note">Added to every chart. Once you use the Steps tab, each one goes in only after you tap that step.</div>
       <textarea id="stmt" rows="4"></textarea>
       <textarea id="stmt2" rows="3" style="margin-top:10px"></textarea>
       <textarea id="stmt3" rows="3" style="margin-top:10px"></textarea>
@@ -879,6 +882,7 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
     window.scrollTo(0,0);
     if(t==='narc')renderNarc();
     if(t==='narr')renderNarr();
+    if(t==='steps')renderStp();
     if(t==='rat')renderRat();
     if(t==='mon')renderMon();
     if(t==='hand')renderRep();
@@ -3615,8 +3619,8 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
     var rows=vs.rows.filter(function(r){return r.temp}).sort(function(a,b){return (a.time||'').localeCompare(b.time||'')});
     if(rows.length){var a=rows[0],z=rows[rows.length-1];p.push('patient temperature '+a.temp+' C'+(a.time?' at '+a.time:'')+(rows.length>1?' then '+z.temp+' C'+(z.time?' at '+z.time:''):''))}
     if(fl.warm)p.push('active warming: '+fl.warm);
-    if(fl.hear)p.push('hearing protection in place');
-    if(fl.brief)p.push('hot-load safety briefing given');
+    if(fl.hear&&!stp.done.hear)p.push('hearing protection in place');
+    if(fl.brief&&!stp.done.hot)p.push('hot-load safety briefing given');
     if(fl.restr)p.push('patient secured: '+fl.restr);
     if(p.length)L.push('Flight: '+p.join('; ')+'.');
     var g=flFlags();if(g.length&&(p.length||bl.units.length))L.push('Flight documentation gaps: '+g.join('; ')+'.');
@@ -3664,7 +3668,10 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
   if(!air.att)air.att=[];if(!air.drip)air.drip={};if(!air.pushLog)air.pushLog=[];if(!air.epi)air.epi={rate:'',amt:'1',ml:'100'};if(!air.tier)air.tier={p:'',s:'',t:''};
   function saveAir(){save(AIK,air);$('saved').textContent='Saved on this device'}
   function resetAir(){air=JSON.parse(JSON.stringify(AIR0));saveAir();renderAir()}
-  function airUsed(){return !!(air.press||air.suct||air.good||air.ind||air.apFlow||air.nasEt||air.baseEt||air.preDev||air.who||air.att.length||vent.ett||air.wave||(air.tier&&(air.tier.p||air.tier.s||air.tier.t)))}
+  /* A tube size the app filled in by itself is only a suggestion. It counts as a real tube once someone changes it, charts airway care, or uses the ventilator. */
+  function airTouched(){return !!(air.press||air.suct||air.good||air.ind||air.apFlow||air.nasEt||air.baseEt||air.preDev||air.who||air.att.length||air.wave||air.cords||(air.secure||'').trim()||(air.tier&&(air.tier.p||air.tier.s||air.tier.t)))}
+  function ettReal(){return !!(vent.ett&&(vent.ett!==vent.ettA||airTouched()||vent.mode||(vent.cuff||[]).length||(vent.log||[]).length||(vent.meas||[]).length))}
+  function airUsed(){return airTouched()||ettReal()}
   function airLastSbp(){
     var r=vs.rows.filter(function(x){return !isNaN(nf(x.sbp))}).sort(function(a,b){return (a.time||'').localeCompare(b.time||'')});
     return r.length?{v:nf(r[r.length-1].sbp),t:r[r.length-1].time}:null;
@@ -4713,6 +4720,82 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
   function resetRep(){REP={fmt:'SBAR'};save(RPKEY,REP);renderRep()}
   renderRep();
 
+  /* ---- Steps: one tap per routine step. Only a tapped step is written into the narrative, with its time ---- */
+  var STK='tsAutoChart.steps';
+  var stp=load(STK,{done:{},na:{},story:'',sys:{}});
+  ['done','na','sys'].forEach(function(k){if(!stp[k])stp[k]={}});
+  var STSYS=[['neuro','Neuro','alert and following commands'],['pup','Pupils','equal and reactive'],['lung','Lungs','clear and equal bilaterally'],['abd','Abdomen','soft and non-distended'],['ext','Extremities','active range of motion in all extremities'],['skin','Skin','warm and dry']];
+  function s2half(i){return stmt2.trim()===STMT2_DEFAULT?STMT2_DEFAULT.split('. ')[i].replace(/\.$/,'')+'.':''}
+  function lastVs(){var r=vs.rows.slice().sort(function(a,b){return (a.time||'').localeCompare(b.time||'')});return r.length?r[r.length-1]:null}
+  var STEPS=[
+    ['rep','Report received from the sending nurse','pre',function(){return 'Bedside report was received from '+((bed.from||'').trim()?'nurse '+bed.from.trim():'the sending nurse')+'.'}],
+    ['asm','Patient assessment done','pre',function(){var f=STSYS.map(function(x){var v=stp.sys[x[0]];return v?x[1].toLowerCase()+' '+(v===true?x[2]:v):''}).filter(Boolean);return 'The patient was assessed by the flight crew'+(f.length?': '+f.join('; '):'')+'.'}],
+    ['inf','Infusions moved to the flight pump','pre',function(){return INF.some(function(i){return (i.med||'').trim()})?'Pump rates were checked after the infusions were moved to the flight pumps.':'Infusions were moved from the hospital pumps to the flight pumps.'}],
+    ['hear','Hearing protection on the patient','pre',function(){return s2half(1)||'Hearing protection was applied to the patient.'}],
+    ['mega','Hospital team briefed on the Mega Mover','pre',function(){return 'The hospital team was briefed on moving the patient from the hospital bed to the flight stretcher with the Mega Mover.'}],
+    ['move','Patient moved to the flight stretcher','pre',function(){return stmt.trim()}],
+    ['hot','Hospital team briefed on the hot load','pre',function(){return s2half(0)||stmt2.trim()}],
+    ['sec','Stretcher secured in the aircraft','pre',function(){return stmt3.trim()}],
+    ['mon','Monitor and pulse ox connected','pre',function(){return stmt4.trim()}],
+    ['radio','Radio report to the receiving hospital','',null],
+    ['noord','No questions or orders on the radio','arr',function(){return 'The receiving hospital had no questions or orders.'}],
+    ['off','Landed and hot offload done','arr',function(){var h=hname('recvh');return 'The aircraft landed'+(h?' at '+h:'')+', and the patient was offloaded by hot offload with the hospital staff.'}],
+    ['bed','Moved to the hospital stretcher','arr',function(){return 'The patient was moved from the flight stretcher to the hospital stretcher.'}],
+    ['give','Hand-off report given','end',function(){var n=[(hand.nurse||'').trim()?'nurse '+hand.nurse.trim():'',(hand.phys||'').trim()].filter(Boolean);return 'Hand-off report was given'+(n.length?' to '+n.join(' and '):' to the receiving team')+'.'}],
+    ['stab','Vital signs stable at transfer','end',function(){var r=lastVs();if(r&&vsFlags(r,vsLimits()).length)return 'Last vital signs before transfer: '+vsDesc(r)+(r.time?' at '+r.time:'')+'.';return 'Vital signs were stable at time of transfer'+(r?' ('+vsDesc(r)+(r.time?' at '+r.time:'')+')':'')+'.'}],
+    ['noq','No questions or concerns','end',function(){return 'There were no questions or concerns.'}]
+  ];
+  function saveStp(){save(STK,stp);$('saved').textContent='Saved on this device'}
+  function resetStp(){stp={done:{},na:{},story:'',sys:{}};saveStp();renderStp()}
+  function stpUsed(){return Object.keys(stp.done).length>0}
+  function stpText(g){
+    var o=STEPS.filter(function(x){return x[2]===g&&stp.done[x[0]]}).sort(function(a,b){return stp.done[a[0]].localeCompare(stp.done[b[0]])||STEPS.indexOf(a)-STEPS.indexOf(b)}).map(function(x){var t=x[3]();return t?t.replace(/\.$/,'')+' ('+stp.done[x[0]]+').':''}).filter(Boolean);
+    return o.length?[o.join(' ')]:[];
+  }
+  function stpTap(k){
+    if(stp.done[k]){delete stp.done[k];if(k==='hear'||k==='hot'){fl[k==='hear'?'hear':'brief']=false;saveFl();renderFl()}}
+    else{stp.done[k]=nowHM();delete stp.na[k];
+      if(k==='hear'||k==='hot'){fl[k==='hear'?'hear':'brief']=true;saveFl();renderFl()}
+      if(k==='radio'&&!times.radio){times.radio=stp.done[k];saveTimes();renderTimes();renderRad()}}
+    saveStp();renderStp();
+  }
+  function renderStp(){
+    var box=$('stepBody');box.innerHTML='';
+    var c=pel('div');c.className='card';c.appendChild(pel('h2','What the nurse told you'));
+    var ta=document.createElement('textarea');ta.rows=5;ta.value=stp.story||'';ta.placeholder='Why the patient is here and what has been done. Tap here, then use the microphone key on the keyboard.';
+    ta.addEventListener('input',function(){stp.story=ta.value;saveStp()});c.appendChild(ta);
+    var a=pel('div');a.className='actions';a.style.marginTop='10px';var ab=pel('button','Clean up with AI');ab.className='primary';a.appendChild(ab);
+    if(stp.raw){var un=pel('button','Put back what I said');un.addEventListener('click',function(){stp.story=stp.raw;delete stp.raw;saveStp();renderStp()});a.appendChild(un)}
+    c.appendChild(a);var am=pel('div',stp.raw?'Cleaned up. Read it over before you use it. Anything marked [check] was not clear.':'Fixes misheard medical words and puts the report in order. Needs signal and your API key. The patient name, birth date and OCA are removed first if they are on the Pre-Flight page.');am.className='note';c.appendChild(am);
+    ab.addEventListener('click',function(){
+      var key=vsKey(),t=(stp.story||'').trim();if(!key){am.textContent='Add your API key on the Vitals tab first.';return}if(t.length<15){am.textContent='Dictate or type the report first.';return}
+      ab.disabled=true;am.textContent='Cleaning it up…';
+      fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:1200,messages:[{role:'user',content:'The text between the tags is a rough phone dictation of the report a flight nurse received from a sending hospital nurse. Rewrite it as a short, plain clinical history in full sentences, in time order. Fix words that speech recognition clearly misheard, such as drug names and medical terms. Do not add, infer or change any fact, number, dose, time or finding. If a word, drug or number is unclear or could be read two ways, keep it as dictated and put [check] right after it. Reply with the rewritten text only.\n<dictation>\n'+scrubPt(t)+'\n</dictation>'}]})})
+      .then(function(r){return r.json()}).then(function(j){var x=(j.content||[]).filter(function(q){return q.type==='text'}).map(function(q){return q.text}).join('').trim();if(!x){ab.disabled=false;am.textContent='Nothing came back. Your words are unchanged.';return}stp.raw=t;stp.story=x;saveStp();renderStp()})
+      .catch(function(){ab.disabled=false;am.textContent='Could not reach the AI. Your words are unchanged.'});
+    });
+    box.appendChild(c);
+    var c2=pel('div');c2.className='card';c2.appendChild(pel('h2','Tap each step as you do it'));
+    c2.appendChild(pel('div','A tap stamps the time and writes the sentence. Only tapped steps go in the narrative. Tap again to undo.','color:var(--muted);font-size:14px;margin-bottom:8px'));
+    STEPS.forEach(function(x){
+      var k=x[0],on=stp.done[k],na=stp.na[k],row=pel('div','','display:flex;gap:8px;margin-bottom:8px;align-items:stretch');
+      var b=pel('button',(on?'\u2713 ':'')+x[1],'flex:1;text-align:left;padding:14px;border-radius:10px;font-size:17px;font-weight:700;cursor:pointer;border:2px solid '+(on?'var(--accent)':'var(--line)')+';background:'+(on?'var(--accent)':'var(--bg)')+';color:'+(on?'#fff':'var(--text)')+(na?';opacity:.5;text-decoration:line-through':''));
+      b.setAttribute('data-step',k);b.setAttribute('aria-pressed',on?'true':'false');b.addEventListener('click',function(){stpTap(k)});row.appendChild(b);
+      if(on){var ti=document.createElement('input');ti.type='time';ti.value=on;ti.setAttribute('aria-label','Time: '+x[1]);ti.style.cssText='width:122px;flex:0 0 auto';ti.addEventListener('change',function(){if(!ti.value)return;stp.done[k]=ti.value;if(k==='radio'){times.radio=ti.value;saveTimes();renderTimes();renderRad()}saveStp()});row.appendChild(ti)}
+      else{var nb=pel('button',na?'Undo':'Not done','flex:0 0 auto;width:92px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--muted);font-size:14px;cursor:pointer');nb.setAttribute('aria-label',(na?'Undo not done: ':'Not done: ')+x[1]);nb.addEventListener('click',function(){if(na)delete stp.na[k];else stp.na[k]=1;saveStp();renderStp()});row.appendChild(nb)}
+      c2.appendChild(row);
+      if(k==='asm'&&on){
+        var d=pel('div','','border:1px solid var(--line);border-radius:10px;padding:10px;margin:0 0 10px');d.appendChild(pel('div','Tap Normal only for what you checked, or type what you found.','color:var(--muted);font-size:14px;margin-bottom:6px'));
+        STSYS.forEach(function(y){var v=stp.sys[y[0]],r=pel('div','','display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap');r.appendChild(pel('b',y[1],'width:92px'));
+          var n=pel('button','Normal','padding:10px 12px;border-radius:8px;font-weight:700;font-size:15px;cursor:pointer;border:2px solid '+(v===true?'var(--accent)':'var(--line)')+';background:'+(v===true?'var(--accent)':'var(--bg)')+';color:'+(v===true?'#fff':'var(--text)'));n.setAttribute('data-sys',y[0]);n.title=y[2];n.addEventListener('click',function(){if(v===true)delete stp.sys[y[0]];else stp.sys[y[0]]=true;saveStp();renderStp()});r.appendChild(n);
+          var i=document.createElement('input');i.placeholder=v===true?y[2]:'What you found';i.setAttribute('aria-label',y[1]+' finding');i.value=typeof v==='string'?v:'';i.style.cssText='flex:1 1 150px;min-width:0';i.addEventListener('change',function(){var q=i.value.trim();if(q)stp.sys[y[0]]=q;else if(stp.sys[y[0]]!==true)delete stp.sys[y[0]];saveStp();renderStp()});r.appendChild(i);d.appendChild(r)});
+        c2.appendChild(d)}
+      if(k==='stab'&&on){var lv=lastVs(),fg=lv?vsFlags(lv,vsLimits()):[];if(!lv)c2.appendChild(pel('div','No vital signs are charted to back this up. Add a set on the Vitals tab.','color:#e5383b;font-weight:700;margin:0 0 10px'));else if(fg.length)c2.appendChild(pel('div','The last vital signs are out of range ('+fg.join('; ')+'), so the chart gives the numbers and does not say stable.','color:#e5383b;font-weight:700;margin:0 0 10px'))}
+    });
+    if(stpUsed()){var left=STEPS.filter(function(x){return !stp.done[x[0]]&&!stp.na[x[0]]}).map(function(x){return x[1]});if(left.length)c2.appendChild(pel('div','Not tapped yet, so not in the narrative: '+left.join('; ')+'.','color:var(--muted);font-size:14px;margin-top:6px'))}
+    box.appendChild(c2);
+  }
+
   /* ---- Narrative ---- */
   var SKEY='tsAutoChart.stmt';
   var STMT_DEFAULT='The patient was moved from the hospital bed to the flight stretcher using the patient mover, with air crew and hospital staff assisting to maintain the safety of the patient.';
@@ -4739,6 +4822,7 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
   $('stmt').value=stmt;
   $('stmt').addEventListener('input',function(){stmt=$('stmt').value;save(SKEY,stmt);renderNarr()});
   $('stmtReset').addEventListener('click',function(){stmt=STMT_DEFAULT;$('stmt').value=stmt;save(SKEY,stmt);stmt2=STMT2_DEFAULT;$('stmt2').value=stmt2;save(S2KEY,stmt2);stmt3=STMT3_DEFAULT;$('stmt3').value=stmt3;save(S3KEY,stmt3);stmt4=STMT4_DEFAULT;$('stmt4').value=stmt4;save(S4KEY,stmt4);renderNarr()});
+  renderStp();
   function fv(id){return ($(id).value||'').trim()}
   function hname(k){var v=hosp[k];return v==='__other__'?(hosp[k+'O']||'').trim():(v||'')}
   function narrText(){
@@ -4801,6 +4885,7 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
     if(bed.drips)q.push('drips '+bed.drips);
     if(bed.meds)q.push('meds given '+bed.meds);
     if(bed.labs)q.push('labs '+bed.labs);
+    if((stp.story||'').trim())L.push('History from the sending facility: '+stp.story.trim());
     if(q.length)L.push('Report: '+q.join('; ')+'.');
     try{var ia=ivaccText();if(ia)L.push(ia)}catch(e){}
     try{var bt=burnText();if(bt)L.push(bt)}catch(e){}
@@ -4816,10 +4901,13 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
       iv.push(it.med.trim()+' ('+d.join(', ')+')');
     });
     if(iv.length)L.push('Infusions transferred from the hospital pumps to the flight pumps: '+iv.join('; ')+'.');
+    if(stpUsed())stpText('pre').forEach(function(x){L.push(x)});
+    else{
     if(stmt.trim())L.push(stmt.trim());
     if(stmt2.trim())L.push(stmt2.trim());
     if(stmt3.trim())L.push(stmt3.trim());
     if(stmt4.trim())L.push(stmt4.trim());
+    }
     if(!mon.edited)mon.text=monDraft();
     if((mon.text||'').trim())L.push(mon.text.trim());
     vsText().forEach(function(x){L.push(x)});
@@ -4855,8 +4943,8 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
       L.push('Interventions: '+iv2.join('; ')+'.');
     }
     var air=[];
-    if(vent.ett)air.push('endotracheal tube '+vent.ett+' mm');
-    if(vent.depth)air.push('secured at '+vent.depth+' cm');
+    if(ettReal())air.push('endotracheal tube '+vent.ett+' mm');
+    if(vent.depth&&(ettReal()||!vent.ett))air.push('secured at '+vent.depth+' cm');
     if(vent.cuff.length)air.push('cuff pressure '+vent.cuff.map(function(o){return o.time+' '+o.val+' cmH2O'+cuffFlag(o.val)}).join(', '));
     if(air.length)L.push('Airway: '+air.join(', ')+'.');
     if(vent.log.length)L.push('Ventilator (Hamilton): '+vent.log.map(function(o){return o.time+' '+vdesc(o)}).join('; ')+'.');
@@ -4875,7 +4963,8 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
     var oxl=oxText();if(oxl)L.push(oxl);
     var prl=protLine();if(prl)L.push(prl);
     if(!rad.edited)rad.text=radDraft();
-    if((rad.text||'').trim())L.push(rad.text.trim());
+    if((rad.text||'').trim()&&(!stpUsed()||stp.done.radio||(times&&times.radio)))L.push(rad.text.trim());
+    if(stpUsed())stpText('arr').forEach(function(x){L.push(x)});
     if(hand.hloc){
       var hl={'Helipad':'on the helipad','ER':'in the emergency department','ICU':'in the ICU','OB':'in OB','OR':'in the operating room','Cath lab':'in the cath lab'}[hand.hloc];
       L.push('Patient handoff was performed '+hl+(hand.hloc==='Helipad'&&hand.met?', where the aircraft was met by '+hand.met:'')+'.');
@@ -4887,6 +4976,7 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
     if(h.length)L.push('At turnover: '+h.join('; ')+'.');
     var rpt=repText();
     if(rpt)L.push('Report to receiving team: '+rpt+'.');
+    if(stpUsed())stpText('end').forEach(function(x){L.push(x)});
     var tl=[];
     TIMES.forEach(function(x){if(times[x[0]])tl.push(x[1]+' '+times[x[0]])});
     if(tl.length)L.push('Times: '+tl.join('; ')+'.');
@@ -4946,7 +5036,7 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
     ids.forEach(function(i){$(i).value=''});
     $('date').value=today();
     times={};saveTimes();renderTimes();
-    resetHosp();resetBed();resetHand();clearPhotos();resetDict();resetInf();resetRat();resetMon();resetIvn();resetRep();resetRad();resetVent();resetPeds();resetOx();resetVs();resetProt();resetBl();resetFl();resetAir();
+    resetHosp();resetBed();resetHand();clearPhotos();resetDict();resetInf();resetRat();resetMon();resetIvn();resetRep();resetRad();resetVent();resetPeds();resetOx();resetVs();resetProt();resetBl();resetFl();resetAir();resetStp();
     setSeg('seg-base','base','');setSeg('seg-cover','cover','');setSeg('seg-aircraft','aircraft','');
     setSeg('seg-calltype','calltype','');setSeg('seg-alert','alert','');state.diagsel='';state.mech='';setSeg('seg-wtu','wtu','kg');setSeg('seg-htu','htu','ftin');applyCallType();updatePt();
     persist();
