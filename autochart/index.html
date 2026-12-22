@@ -686,6 +686,7 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
     </div>
     <div class="card">
       <h2>Narrative</h2>
+      <div id="narrCam" style="display:none;border:2px solid #e5383b;border-radius:10px;padding:10px;margin-bottom:10px;color:#e5383b;font-weight:700" role="status"></div>
       <div id="narrText" style="white-space:pre-wrap;line-height:1.5"></div>
       <div class="actions" style="margin-top:12px"><button id="narrCopy" class="primary">Copy narrative</button></div>
       <div id="narrMsg" class="note"></div>
@@ -3619,8 +3620,8 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
     var rows=vs.rows.filter(function(r){return r.temp}).sort(function(a,b){return (a.time||'').localeCompare(b.time||'')});
     if(rows.length){var a=rows[0],z=rows[rows.length-1];p.push('patient temperature '+a.temp+' C'+(a.time?' at '+a.time:'')+(rows.length>1?' then '+z.temp+' C'+(z.time?' at '+z.time:''):''))}
     if(fl.warm)p.push('active warming: '+fl.warm);
-    if(fl.hear&&!stp.done.hear)p.push('hearing protection in place');
-    if(fl.brief&&!stp.done.hot)p.push('hot-load safety briefing given');
+    if(fl.hear&&!(stp&&stp.done.hear))p.push('hearing protection in place');
+    if(fl.brief&&!(stp&&stp.done.hot))p.push('hot-load safety briefing given');
     if(fl.restr)p.push('patient secured: '+fl.restr);
     if(p.length)L.push('Flight: '+p.join('; ')+'.');
     var g=flFlags();if(g.length&&(p.length||bl.units.length))L.push('Flight documentation gaps: '+g.join('; ')+'.');
@@ -3670,8 +3671,10 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
   function resetAir(){air=JSON.parse(JSON.stringify(AIR0));saveAir();renderAir()}
   /* A tube size the app filled in by itself is only a suggestion. It counts as a real tube once someone changes it, charts airway care, or uses the ventilator. */
   function airTouched(){return !!(air.press||air.suct||air.good||air.ind||air.apFlow||air.nasEt||air.baseEt||air.preDev||air.who||air.att.length||air.wave||air.cords||(air.secure||'').trim()||(air.tier&&(air.tier.p||air.tier.s||air.tier.t)))}
-  function ettReal(){return !!(vent.ett&&(vent.ett!==vent.ettA||airTouched()||vent.mode||(vent.cuff||[]).length||(vent.log||[]).length||(vent.meas||[]).length))}
-  function airUsed(){return airTouched()||ettReal()}
+  function ventMask(){return /NIV|nPAP|nCPAP|HiFlow|High.?flow|BiPAP|non.?invasive/i.test(vent.mode||'')}
+  function ettReal(){return !!(vent.ett&&((stp&&stp.tubes&&stp.tubes.ett)||vent.ett!==vent.ettA||airTouched()||(vent.cuff||[]).length||(!ventMask()&&(vent.mode||(vent.log||[]).length||(vent.meas||[]).length))))}
+  function ettPre(){return !!(stp&&stp.tubes&&stp.tubes.ett&&stp.tubes.who==='pre')}   // intubated before our crew: the crew's own intubation record does not apply
+  function airUsed(){return airTouched()||(ettReal()&&!ettPre())}
   function airLastSbp(){
     var r=vs.rows.filter(function(x){return !isNaN(nf(x.sbp))}).sort(function(a,b){return (a.time||'').localeCompare(b.time||'')});
     return r.length?{v:nf(r[r.length-1].sbp),t:r[r.length-1].time}:null;
@@ -4723,10 +4726,10 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
   /* ---- Steps: one tap per routine step. Only a tapped step is written into the narrative, with its time ---- */
   var STK='tsAutoChart.steps';
   var stp=load(STK,{done:{},na:{},story:'',sys:{}});
-  ['done','na','sys'].forEach(function(k){if(!stp[k])stp[k]={}});
+  ['done','na','sys','tubes'].forEach(function(k){if(!stp[k])stp[k]={}});
   var STSYS=[['neuro','Neuro','alert and following commands'],['pup','Pupils','equal and reactive'],['lung','Lungs','clear and equal bilaterally'],['abd','Abdomen','soft and non-distended'],['ext','Extremities','active range of motion in all extremities'],['skin','Skin','warm and dry']];
   function s2half(i){return stmt2.trim()===STMT2_DEFAULT?STMT2_DEFAULT.split('. ')[i].replace(/\.$/,'')+'.':''}
-  function lastVs(){var r=vs.rows.slice().sort(function(a,b){return (a.time||'').localeCompare(b.time||'')});return r.length?r[r.length-1]:null}
+  function lastVs(){var r=vs.rows.filter(function(x){return x.hr||x.sbp||x.spo2}).slice().sort(function(a,b){return (a.time||'').localeCompare(b.time||'')});return r.length?r[r.length-1]:null}
   var STEPS=[
     ['rep','Report received from the sending nurse','pre',function(){return 'Bedside report was received from '+((bed.from||'').trim()?'nurse '+bed.from.trim():'the sending nurse')+'.'}],
     ['asm','Patient assessment done','pre',function(){var f=STSYS.map(function(x){var v=stp.sys[x[0]];return v?x[1].toLowerCase()+' '+(v===true?x[2]:v):''}).filter(Boolean);return 'The patient was assessed by the flight crew'+(f.length?': '+f.join('; '):'')+'.'}],
@@ -4746,7 +4749,7 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
     ['noq','No questions or concerns','end',function(){return 'There were no questions or concerns.'}]
   ];
   function saveStp(){save(STK,stp);$('saved').textContent='Saved on this device'}
-  function resetStp(){stp={done:{},na:{},story:'',sys:{}};saveStp();renderStp()}
+  function resetStp(){stp={done:{},na:{},story:'',sys:{},tubes:{}};saveStp();renderStp()}
   function stpUsed(){return Object.keys(stp.done).length>0}
   function stpText(g){
     var o=STEPS.filter(function(x){return x[2]===g&&stp.done[x[0]]}).sort(function(a,b){return stp.done[a[0]].localeCompare(stp.done[b[0]])||STEPS.indexOf(a)-STEPS.indexOf(b)}).map(function(x){var t=x[3]();return t?t.replace(/\.$/,'')+' ('+stp.done[x[0]]+').':''}).filter(Boolean);
@@ -4759,6 +4762,73 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
       if(k==='radio'&&!times.radio){times.radio=stp.done[k];saveTimes();renderTimes();renderRad()}}
     saveStp();renderStp();
   }
+  /* CAMTS required readings, gathered in one place. They are stored where the Flight and Vitals tabs keep them, so nothing is entered twice. */
+  function camLast(k){var r=vs.rows.filter(function(x){return String(x[k]||'').trim()}).sort(function(a,b){return (a.time||'').localeCompare(b.time||'')});return r.length?r[r.length-1]:null}
+  var CAM=[
+    ['cab','Cabin temperature (F)',function(){var o=fl.cab[fl.cab.length-1];return o?o.t+' F'+(o.time?' at '+o.time:'')+(nf(o.t)<75?', below 75':''):''},function(v){if(v<20||v>130)return 'Enter the cabin temperature in F.';fl.cab.push({t:String(v),time:nowHM()});saveFl();renderFl()}],
+    ['pt','Patient temperature (C or F)',function(){var r=camLast('temp');return r?r.temp+' C ('+(Math.round((nf(r.temp)*9/5+32)*10)/10)+' F)'+(r.time?' at '+r.time:''):''},function(v){if(v>=80&&v<=115)v=Math.round((v-32)*50/9)/10;if(v<20||v>45)return 'That does not look like a body temperature. Enter it in C or F.';camVs('temp',v)}],
+    ['glu','Blood glucose (mg/dL)',function(){var r=camLast('glu');return r?r.glu+' mg/dL'+(r.time?' at '+r.time:''):''},function(v){if(v<10||v>1500)return 'Enter the glucose in mg/dL.';camVs('glu',v)}],
+    ['alt','Highest altitude (feet)',function(){return isNaN(nf(fl.alt))?'':nf(fl.alt).toLocaleString()+' ft'},function(v){if(v<0||v>15000)return 'Enter the altitude in feet.';fl.alt=String(v);saveFl();renderFl()}]
+  ];
+  function camVs(k,v){var t=nowHM(),r=vs.rows.filter(function(x){return x.time===t&&!String(x[k]||'').trim()})[0];if(!r){r={hr:'',sbp:'',dbp:'',rr:'',spo2:'',temp:'',glu:'',gcs:'',pain:'',rhy:'',etco2:'',lung:'',cms:'',time:t};vs.rows.push(r)}r[k]=String(v);saveVs();renderVs()}
+  function camMissing(){return CAM.filter(function(x){return !x[2]()}).map(function(x){return x[1].replace(/ \(.*\)$/,'').toLowerCase()})}
+  function camCard(){
+    var miss=camMissing(),c=pel('div');c.className='card';c.id='camCard';if(miss.length)c.style.border='2px solid #e5383b';
+    c.appendChild(pel('h2','Required for CAMTS'));
+    var top=pel('div',miss.length?'Still needed: '+miss.join(', ')+'.':'All four are charted.','font-weight:700;font-size:16px;margin-bottom:8px'+(miss.length?';color:#e5383b':''));top.id='camTop';c.appendChild(top);
+    CAM.forEach(function(x){
+      var cur=x[2](),w=pel('div','','border-top:1px solid var(--line);padding:10px 0'),lb=pel('label',x[1]);lb.htmlFor='cam-'+x[0];w.appendChild(lb);
+      var row=pel('div','','display:flex;gap:8px'),i=document.createElement('input');i.id='cam-'+x[0];i.setAttribute('inputmode','decimal');i.autocomplete='off';i.placeholder=cur?'New reading':'Not charted';i.style.cssText='flex:1;min-width:0';row.appendChild(i);
+      var b=pel('button','Save','padding:12px 18px;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer;border:2px solid var(--accent);background:var(--accent);color:#fff');b.setAttribute('aria-label','Save '+x[1]);row.appendChild(b);w.appendChild(row);
+      var m=pel('div',cur?'\u2713 '+cur:'','font-weight:700;margin-top:6px');m.id='camv-'+x[0];w.appendChild(m);
+      function go(){var t=i.value.trim().replace(/,/g,'');if(!/^\d+(\.\d+)?$/.test(t)){m.style.color='#e5383b';m.textContent='Type a number first.';return}var e=x[3](parseFloat(t));if(e){m.style.color='#e5383b';m.textContent=e;return}renderStp()}
+      b.addEventListener('click',go);i.addEventListener('keydown',function(e){if(e.key==='Enter')go()});c.appendChild(w)});
+    c.appendChild(pel('div','Each reading is stamped with the time and also shows on the Flight and Vitals tabs. To fix a mistake, use those tabs.','color:var(--muted);font-size:14px'));
+    return c;
+  }
+
+  /* Tubes, and what an intubated patient needs charted from the ventilator */
+  var TUBES=[['foley','Foley catheter','Size, urine output'],['ng','Nasogastric tube','Size, depth, suction or clamped'],['og','Orogastric tube','Size, depth, suction or clamped']];
+  function ettOn(){return !!stp.tubes.ett||ettReal()}
+  function tubeMissing(){
+    if(!ettOn())return [];
+    var m=[],af=MODEFIELDS[vent.mode],n={vt:'tidal volume',pres:'pressure setting',psup:'pressure support',rate:'rate',fio2:'FiO2',peep:'PEEP'},ms=(vent.meas||[]).concat([vent]);
+    function meas(k){return ms.some(function(o){return String(o[k]||'').trim()})}
+    if(!stp.tubes.who&&!airTouched())m.push('who placed the tube');
+    if(!vent.ett||!vent.depth)m.push('tube size and depth');else if(vent.ett===vent.ettA&&!stp.tubes.ettOk)m.push('tube size and depth confirmed');
+    if(!(vent.cuff||[]).length&&!String(air.cuff||'').trim())m.push('cuff pressure');
+    if(!vent.mode)m.push('ventilator mode and settings');
+    else{(af||['vt','rate','fio2','peep']).forEach(function(k){if(n[k]&&!String(vent[k]||'').trim())m.push(n[k])});if(!(vent.log||[]).length)m.push('settings logged with the time')}
+    if(!meas('etco2')&&!String(air.wave||'').trim()&&!vs.rows.some(function(r){return r.etco2}))m.push('EtCO2');
+    if(!vs.rows.some(function(r){return r.spo2}))m.push('SpO2');
+    if(!meas('vte'))m.push('expiratory tidal volume');if(!meas('mmv'))m.push('minute volume');if(!meas('ppk'))m.push('peak pressure');if(!meas('ppl')&&!meas('cst'))m.push('plateau pressure');
+    if(!vent.ahp||!vent.amvl)m.push('alarm limits');
+    return m;
+  }
+  function tubeText(){
+    var o=TUBES.filter(function(t){return stp.tubes[t[0]]}).map(function(t){var d=(stp.tubes[t[0]+'D']||'').trim();return t[1]+(d?' ('+d+')':'')});
+    if(stp.tubes.ett&&!ettReal())o.unshift('Endotracheal tube');
+    return [ettPre()?'The patient was intubated before the flight crew arrived.':'',o.length?'Tubes in place: '+o.join('; ')+'.':''].filter(Boolean).join(' ');
+  }
+  function tubeCard(){
+    var c=pel('div'),miss=tubeMissing(),on=ettOn();c.className='card';c.id='tubeCard';if(miss.length)c.style.border='2px solid #e5383b';c.appendChild(pel('h2','Tubes'));
+    function tb(k,t,v){var b=pel('button',(v?'\u2713 ':'')+t,'display:block;width:100%;text-align:left;padding:14px;border-radius:10px;font-size:17px;font-weight:700;cursor:pointer;margin-bottom:8px;border:2px solid '+(v?'var(--accent)':'var(--line)')+';background:'+(v?'var(--accent)':'var(--bg)')+';color:'+(v?'#fff':'var(--text)'));b.setAttribute('data-tube',k);b.setAttribute('aria-pressed',v?'true':'false');return b}
+    var e=tb('ett','Endotracheal tube',on);e.addEventListener('click',function(){if(stp.tubes.ett){delete stp.tubes.ett;delete stp.tubes.ettOk;delete stp.tubes.who}else stp.tubes.ett=1;saveStp();renderStp()});c.appendChild(e);
+    if(on){
+      var d=pel('div','','border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px');d.id='ettBox';
+      var wr=pel('div','','display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px');[['pre','Already intubated when we arrived'],['crew','Intubated by our crew']].forEach(function(w){var q=stp.tubes.who===w[0],b=pel('button',(q?'\u2713 ':'')+w[1],'padding:12px 8px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;border:2px solid '+(q?'var(--accent)':'var(--line)')+';background:'+(q?'var(--accent)':'var(--bg)')+';color:'+(q?'#fff':'var(--text)'));b.setAttribute('data-who',w[0]);b.addEventListener('click',function(){stp.tubes.ett=1;stp.tubes.who=w[0];saveStp();renderStp()});wr.appendChild(b)});d.appendChild(wr);
+      if(stp.tubes.who==='crew')d.appendChild(pel('div','Record the intubation itself on the Intubation tab.','color:var(--muted);font-size:14px;margin-bottom:8px'));
+      if(vent.ett)d.appendChild(pel('div','Tube '+vent.ett+' mm'+(vent.depth?' at '+vent.depth+' cm':'')+(vent.ett===vent.ettA&&!stp.tubes.ettOk?' was filled in by the app. Check it against the real tube.':''),'font-weight:700'));
+      function sb(t,f){var b=pel('button',t,'padding:12px 16px;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer;margin:8px 8px 0 0;border:2px solid var(--accent);background:var(--bg);color:var(--text)');b.addEventListener('click',f);d.appendChild(b);return b}
+      if(vent.ett&&vent.depth&&vent.ett===vent.ettA&&!stp.tubes.ettOk)sb('Size and depth are correct',function(){stp.tubes.ett=1;stp.tubes.ettOk=1;saveStp();renderStp()}).id='ettOk';
+      sb('Open the Ventilator tab',function(){showTab('vent')}).id='ettVent';
+      d.appendChild(pel('div',miss.length?'Still needed: '+miss.join(', ')+'.':'Tube, ventilator settings and monitoring are charted.','margin-top:10px;font-weight:700'+(miss.length?';color:#e5383b':'')));
+      c.appendChild(d)}
+    TUBES.forEach(function(t){var v=stp.tubes[t[0]],b=tb(t[0],t[1],v);b.addEventListener('click',function(){if(v)delete stp.tubes[t[0]];else stp.tubes[t[0]]=1;saveStp();renderStp()});c.appendChild(b);
+      if(v){var i=document.createElement('input');i.placeholder=t[2];i.setAttribute('aria-label',t[1]+' details');i.value=stp.tubes[t[0]+'D']||'';i.style.marginBottom='10px';i.addEventListener('input',function(){stp.tubes[t[0]+'D']=i.value;saveStp()});c.appendChild(i)}});
+    return c;
+  }
+
   /* Record the nurse's report: the sound goes to OpenAI's transcription service and comes back as text. The key stays on this device. */
   var OAK='tsAutoChart.oaikey',srM=null,srBlob=null,srT0=0,srTick=null,srMsg='',srBusy=false,srLock=null,srKeyOpen=false;
   var SRWORDS=['Trauma Star','Lower Keys Medical Center','Fishermen\'s Hospital','Mariners Hospital','Ryder Trauma Center','Jackson Memorial','Mount Sinai','Baptist','Nicklaus Children\'s','Kendall Regional','levetiracetam','Keppra','norepinephrine','Levophed','vasopressin','phenylephrine','nicardipine','Cardene','esmolol','labetalol','amiodarone','diltiazem','heparin','Lovenox','tenecteplase','TNKase','alteplase','tranexamic acid','propofol','ketamine','fentanyl','midazolam','Versed','Precedex','dexmedetomidine','rocuronium','etomidate','succinylcholine','ceftriaxone','Rocephin','vancomycin','Zosyn','ondansetron','Zofran','hypertonic saline','mannitol','magnesium','insulin','STEMI','NSTEMI','subdural hematoma','subarachnoid hemorrhage','GCS','NIH stroke scale','lactate','troponin','Eliquis','Xarelto','Plavix'];
@@ -4833,7 +4903,7 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
       if(k==='stab'&&on){var lv=lastVs(),fg=lv?vsFlags(lv,vsLimits()):[];if(!lv)c2.appendChild(pel('div','No vital signs are charted to back this up. Add a set on the Vitals tab.','color:#e5383b;font-weight:700;margin:0 0 10px'));else if(fg.length)c2.appendChild(pel('div','The last vital signs are out of range ('+fg.join('; ')+'), so the chart gives the numbers and does not say stable.','color:#e5383b;font-weight:700;margin:0 0 10px'))}
     });
     if(stpUsed()){var left=STEPS.filter(function(x){return !stp.done[x[0]]&&!stp.na[x[0]]}).map(function(x){return x[1]});if(left.length)c2.appendChild(pel('div','Not tapped yet, so not in the narrative: '+left.join('; ')+'.','color:var(--muted);font-size:14px;margin-top:6px'))}
-    box.appendChild(c2);
+    box.appendChild(camCard());box.appendChild(tubeCard());box.appendChild(c2);
   }
 
   /* ---- Narrative ---- */
@@ -4928,6 +4998,7 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
     if((stp.story||'').trim())L.push('History from the sending facility: '+stp.story.trim());
     if(q.length)L.push('Report: '+q.join('; ')+'.');
     try{var ia=ivaccText();if(ia)L.push(ia)}catch(e){}
+    var tbx=tubeText();if(tbx)L.push(tbx);
     try{var bt=burnText();if(bt)L.push(bt)}catch(e){}
     var iv=[];
     INF.forEach(function(it){
@@ -5022,7 +5093,7 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
     if(tl.length)L.push('Times: '+tl.join('; ')+'.');
     return L.join('\n\n');
   }
-  function renderNarr(){$('narrText').textContent=narrText()||'Nothing entered yet.';$('narrMsg').textContent=''}
+  function renderNarr(){$('narrText').textContent=narrText()||'Nothing entered yet.';$('narrMsg').textContent='';var cm=camMissing(),tm=tubeMissing();$('narrCam').style.display=cm.length||tm.length?'block':'none';$('narrCam').textContent=(cm.length?'CAMTS items missing: '+cm.join(', ')+'. ':'')+(tm.length?'Endotracheal tube and ventilator, still needed: '+tm.join(', ')+'. ':'')+(cm.length||tm.length?'See the Steps tab.':'')}
   $('narrCopy').addEventListener('click',function(){
     var t=narrText();
     try{navigator.clipboard.writeText(t).then(function(){$('narrMsg').textContent='Copied.'},function(){$('narrMsg').textContent='Copy was blocked. Select the text and copy it.'})}
