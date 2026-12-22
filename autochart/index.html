@@ -4759,10 +4759,50 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
       if(k==='radio'&&!times.radio){times.radio=stp.done[k];saveTimes();renderTimes();renderRad()}}
     saveStp();renderStp();
   }
+  /* Record the nurse's report: the sound goes to OpenAI's transcription service and comes back as text. The key stays on this device. */
+  var OAK='tsAutoChart.oaikey',srM=null,srBlob=null,srT0=0,srTick=null,srMsg='',srBusy=false,srLock=null,srKeyOpen=false;
+  var SRWORDS=['Trauma Star','Lower Keys Medical Center','Fishermen\'s Hospital','Mariners Hospital','Ryder Trauma Center','Jackson Memorial','Mount Sinai','Baptist','Nicklaus Children\'s','Kendall Regional','levetiracetam','Keppra','norepinephrine','Levophed','vasopressin','phenylephrine','nicardipine','Cardene','esmolol','labetalol','amiodarone','diltiazem','heparin','Lovenox','tenecteplase','TNKase','alteplase','tranexamic acid','propofol','ketamine','fentanyl','midazolam','Versed','Precedex','dexmedetomidine','rocuronium','etomidate','succinylcholine','ceftriaxone','Rocephin','vancomycin','Zosyn','ondansetron','Zofran','hypertonic saline','mannitol','magnesium','insulin','STEMI','NSTEMI','subdural hematoma','subarachnoid hemorrhage','GCS','NIH stroke scale','lactate','troponin','Eliquis','Xarelto','Plavix'];
+  function oaKey(){try{return (localStorage.getItem(OAK)||'').replace(/\s+/g,'')}catch(e){return ''}}
+  function srSay(t){srMsg=t;var e=$('srMsg');if(e)e.textContent=t}
+  function srSend(){
+    if(!srBlob||srBusy)return;var key=oaKey();if(!key){srKeyOpen=true;srSay('Add the OpenAI key below, then tap Turn into text.');renderStp();return}
+    srBusy=true;srSay('Turning it into text…');renderStp();
+    var fd=new FormData(),mp=/mp4/.test(srBlob.type);fd.append('model','gpt-transcribe');fd.append('file',srBlob,'report.'+(mp?'mp4':/ogg/.test(srBlob.type)?'ogg':'webm'));
+    fd.append('prompt','A hospital nurse giving a bedside hand-off report to an air medical flight crew in the Florida Keys. Medical terms, drug names, doses and vital signs.');fd.append('languages[]','en');SRWORDS.forEach(function(w){fd.append('keywords[]',w)});
+    var lim=new Promise(function(_,n){setTimeout(function(){n(new Error('It took too long.'))},180000)});
+    Promise.race([fetch('https://api.openai.com/v1/audio/transcriptions',{method:'POST',headers:{Authorization:'Bearer '+key},body:fd}).then(function(r){return r.json().catch(function(){return {}}).then(function(j){if(!r.ok)throw new Error(r.status===401?'The OpenAI key was not accepted.':r.status===429?'OpenAI says the account is out of credit or too busy.':((j.error&&j.error.message)||('Error '+r.status)));return j})}),lim])
+    .then(function(j){var t=(j.text||'').trim();srBusy=false;if(!t){srSay('No words were heard. The recording is kept, so you can try again.');renderStp();return}
+      delete stp.raw;stp.story=(stp.story?stp.story.trim()+'\n':'')+t;saveStp();srBlob=null;srSay('Added below. Read it over, then tap Clean up with AI if you want it tidied.');renderStp()})
+    .catch(function(e){srBusy=false;srSay((e&&e.message==='Failed to fetch'||/Load failed|NetworkError/.test(e&&e.message)?'No connection.':(e&&e.message)||'It did not work.')+' The recording is kept until you close the app. Tap Turn into text to try again.');renderStp()});
+  }
+  function srStop(){if(srM&&srM.state!=='inactive')srM.stop()}
+  function srStart(){
+    if(!navigator.mediaDevices||typeof MediaRecorder==='undefined'){srSay('This device cannot record here. Use the keyboard microphone instead.');return}
+    if(typeof recOn!=='undefined'&&recOn)stopRec();
+    navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}).then(function(st){
+      var mt=['audio/mp4','audio/webm;codecs=opus','audio/webm'].filter(function(m){return MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m)})[0]||'',o={audioBitsPerSecond:48000},ch=[];if(mt)o.mimeType=mt;
+      srM=new MediaRecorder(st,o);srM.ondataavailable=function(e){if(e.data&&e.data.size)ch.push(e.data)};
+      srM.onstop=function(){clearInterval(srTick);st.getTracks().forEach(function(t){t.stop()});if(srLock){try{srLock.release()}catch(e){}srLock=null}var ty=srM.mimeType||mt||'audio/mp4';srM=null;srBlob=ch.length?new Blob(ch,{type:ty}):null;if(srBlob)srSend();else{srSay('Nothing was recorded.');renderStp()}};
+      srM.start(1000);srT0=Date.now();if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(l){if(srM)srLock=l;else l.release()}).catch(function(){});
+      srTick=setInterval(function(){var q=Math.round((Date.now()-srT0)/1000);srSay('Recording '+Math.floor(q/60)+':'+('0'+q%60).slice(-2)+'. Keep this screen open.');if(q>=2700)srStop()},500);
+      srSay('Recording 0:00. Keep this screen open.');renderStp();
+    }).catch(function(e){srSay('The microphone is blocked ('+((e&&e.name)||'error')+'). Allow it in the phone settings for this app, then try again.')});
+  }
+  function srUI(c){
+    var on=!!srM,b=pel('button',on?'\u25A0 Stop and turn into text':srBusy?'Working…':'\u25CF Record the report','width:100%;padding:16px;border-radius:10px;font-size:18px;font-weight:800;cursor:pointer;border:2px solid '+(on?'#8a1020':'var(--accent)')+';background:'+(on?'#8a1020':'var(--accent)')+';color:#fff');
+    b.id='srBtn';b.disabled=srBusy;b.addEventListener('click',function(){on?srStop():srStart()});c.appendChild(b);
+    var m=pel('div',srMsg||'Records the nurse and types it out, with medical words. Needs signal.');m.id='srMsg';m.className='note';m.style.fontSize='15px';m.setAttribute('role','status');c.appendChild(m);
+    if(srBlob&&!srBusy&&!on){var t=pel('button','Turn into text','width:100%;padding:14px;border-radius:10px;font-size:16px;font-weight:700;margin-bottom:8px;cursor:pointer;border:2px solid var(--accent);background:var(--bg);color:var(--text)');t.id='srRetry';t.addEventListener('click',srSend);c.appendChild(t)}
+    var k=oaKey();
+    if(!k||srKeyOpen){var l=pel('label','OpenAI key for transcription (kept on this device only)');l.htmlFor='srKey';c.appendChild(l);var i=document.createElement('input');i.id='srKey';i.type='password';i.autocomplete='off';i.placeholder='sk-...';i.value=k;c.appendChild(i);
+      var sv=pel('button','Save key','padding:12px 18px;border-radius:10px;font-size:16px;font-weight:700;margin:8px 0;cursor:pointer;border:2px solid var(--accent);background:var(--bg);color:var(--text)');sv.id='srKeySave';sv.addEventListener('click',function(){try{var v=i.value.replace(/\s+/g,'');v?localStorage.setItem(OAK,v):localStorage.removeItem(OAK)}catch(e){}srKeyOpen=false;srSay(oaKey()?'Key saved.':'Key removed.');renderStp()});c.appendChild(sv)}
+    else{var ck=pel('button','Change OpenAI key','padding:6px 0;border:0;background:transparent;color:var(--muted);font-size:14px;text-decoration:underline;cursor:pointer');ck.addEventListener('click',function(){srKeyOpen=true;renderStp()});c.appendChild(ck)}
+    c.appendChild(pel('div','Test patients only for now: the recording goes to OpenAI. Tell the nurse you are recording and get a yes first.','color:var(--muted);font-size:14px;margin:4px 0 10px'));
+  }
   function renderStp(){
     var box=$('stepBody');box.innerHTML='';
-    var c=pel('div');c.className='card';c.appendChild(pel('h2','What the nurse told you'));
-    var ta=document.createElement('textarea');ta.rows=5;ta.value=stp.story||'';ta.placeholder='Why the patient is here and what has been done. Tap here, then use the microphone key on the keyboard.';
+    var c=pel('div');c.className='card';c.appendChild(pel('h2','What the nurse told you'));srUI(c);
+    var ta=document.createElement('textarea');ta.rows=5;ta.value=stp.story||'';ta.placeholder='Why the patient is here and what has been done. You can also type here.';
     ta.addEventListener('input',function(){stp.story=ta.value;saveStp()});c.appendChild(ta);
     var a=pel('div');a.className='actions';a.style.marginTop='10px';var ab=pel('button','Clean up with AI');ab.className='primary';a.appendChild(ab);
     if(stp.raw){var un=pel('button','Put back what I said');un.addEventListener('click',function(){stp.story=stp.raw;delete stp.raw;saveStp();renderStp()});a.appendChild(un)}
@@ -5145,7 +5185,7 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
   setSeg('seg-wtu','wtu',(s&&s.wtu)||'kg');setSeg('seg-htu','htu',(s&&s.htu==='in'?'ftin':s&&s.htu)||'ftin');
   applyCallType();
   /* ---- new patient / save / open record ---- */
-  var KEEP=['tsAutoChart.roster','tsAutoChart.apikey','tsAutoChart.oxcfg','tsAutoChart.kt','tsAutoChart.keysStmt','tsAutoChart.ground'];
+  var KEEP=['tsAutoChart.roster','tsAutoChart.apikey','tsAutoChart.oaikey','tsAutoChart.oxcfg','tsAutoChart.kt','tsAutoChart.keysStmt','tsAutoChart.ground'];
   function recMsg(t,bad){var m=$('recMsg');m.style.display='block';m.textContent=t;m.style.color=bad?'#c0392b':''}
   function recKeys(){var o=[];try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k.indexOf('tsAutoChart.')===0)o.push(k)}}catch(e){}return o}
   var npT=null,npS=0;
@@ -5164,7 +5204,7 @@ select:focus{outline:2px solid var(--accent);border-color:transparent}
   $('saveRec').addEventListener('click',function(){
     recMsg('Saving...');
     var data={app:'TraumaStarAutoChart',saved:new Date().toISOString(),keys:{},photos:[]};
-    recKeys().forEach(function(k){if(k!=='tsAutoChart.apikey'){try{data.keys[k]=localStorage.getItem(k)}catch(e){}}});
+    recKeys().forEach(function(k){if(k!=='tsAutoChart.apikey'&&k!=='tsAutoChart.oaikey'){try{data.keys[k]=localStorage.getItem(k)}catch(e){}}});
     var pr=[];try{pr=dbAll()}catch(e){pr=Promise.resolve([])}
     Promise.resolve(pr).catch(function(){return[]}).then(function(list){
       return Promise.all((list||[]).map(function(it){return blobToData(it.blob).then(function(d){return{kind:it.kind,time:it.time,data:d}})}))
