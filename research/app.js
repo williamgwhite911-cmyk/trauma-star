@@ -3,7 +3,7 @@
    Two safety rules live in code, not in the AI: a claim is thrown out unless its quote is word for word in the source,
    and a citation is dropped unless it points at a source that passed. */
 (function(){'use strict';
-const VERSION='2026-12-23f';
+const VERSION='2026-12-23g';
 const $=s=>document.querySelector(s),view=$('#view');
 const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const arr=x=>Array.isArray(x)?x:[];
@@ -96,13 +96,13 @@ const STOP=new Set('a an and are as at be best by can do does during for from gi
 /* two-letter terms count when typed in capitals, such as PE, MI or TB */
 const words=t=>(t.match(/[A-Za-z0-9][A-Za-z0-9\-']+/g)||[]).filter(w=>(w.length>2||/^[A-Z]{2}$/.test(w))&&!STOP.has(w.toLowerCase())).map(w=>w.toLowerCase());
 function library(files){const L=[];
-  if(typeof PROTOCOLS!=='undefined')PROTOCOLS.forEach(p=>L.push({ref:'P:'+p.id,name:p.title+(p.draft?' (not approved)':''),where:'MCFR 2025 Protocols V42'+(arr(p.pages).length?', page '+p.pages.join(', '):''),url:'../v3/#/p/'+p.id,text:p.text,draft:!!p.draft}));
+  if(typeof PROTOCOLS!=='undefined')PROTOCOLS.forEach(p=>{const x=typeof PAGE_TEXT!=='undefined'&&!p.text.trim()&&PAGE_TEXT[p.id];if(!p.text.trim()&&!x)return;L.push({ref:'P:'+p.id,also:x?x.also:'',name:p.title+(p.draft?' (not approved)':''),where:'MCFR 2025 Protocols V42'+(arr(p.pages).length?', page '+p.pages.join(', '):''),url:'../v3/#/p/'+p.id,text:x?x.text:p.text,draft:!!p.draft})});
   if(typeof FORMULARY!=='undefined')FORMULARY.forEach(d=>{const l=(n,x)=>arr(x).length?n+': '+x.map(y=>y[0]+' '+String(y[1]).replace(/\|/g,', ')).join('; '):'';
     L.push({ref:'F:'+d.n,name:d.n,where:'MCFR 2025 Protocols V42, medication formulary',url:'../v3/#/f',text:[d.n,d.cls,'Indication: '+(d.ind||''),l('Adult',d.a),l('Pediatric',d.p),d.notes].filter(Boolean).join('\n')})});
   files.forEach(f=>{for(let i=0,n=1;i<f.text.length;i+=3500,n++)L.push({ref:'U:'+f.id+':'+n,name:f.name,where:'Your file, part '+n,text:f.text.slice(i,i+3700)})});return L}
-function pick(L,terms,n){const ws=[...new Set(terms.flatMap(words))],df={};const low=L.map(d=>[d.name.toLowerCase(),d.text.toLowerCase()]);
+function pick(L,terms,n){const ws=[...new Set(terms.flatMap(words))],df={};const low=L.map(d=>[(d.name+' '+(d.also||'')).toLowerCase(),(d.text+' '+(d.also||'')).toLowerCase()]);
   ws.forEach(w=>df[w]=low.filter(d=>d[1].includes(w)).length);
-  return L.map((d,i)=>{let s=0;ws.forEach(w=>{if(!df[w])return;const idf=Math.log(1+L.length/df[w]);if(low[i][0].includes(w))s+=3*idf;const c=low[i][1].split(w).length-1;if(c)s+=idf*Math.min(3,1+Math.log(c))});return[s,d]}).filter(x=>x[0]>2).sort((a,b)=>b[0]-a[0]).slice(0,n).map(x=>x[1])}
+  return L.map((d,i)=>{let s=0;ws.forEach(w=>{if(!df[w])return;const idf=Math.log(1+L.length/df[w]);if(low[i][0].includes(w))s+=6*idf;const c=low[i][1].split(w).length-1;if(c)s+=idf*Math.min(3,1+Math.log(c))});return[s,d]}).filter(x=>x[0]>2).sort((a,b)=>b[0]-a[0]).slice(0,n).map(x=>x[1])}
 
 /* ---------- checks in code ---------- */
 const norm=t=>str(t).normalize('NFKC').toLowerCase().replace(/[\u2018\u2019]/g,"'").replace(/[\u2010-\u2015\u2212]/g,'-').replace(/[^a-z0-9%<>=.+\-/]+/g,' ').replace(/\s+/g,' ').trim();
@@ -131,9 +131,9 @@ async function gather(k,filter,plan,max){const off=run.off.includes(k);if(off){s
   const o=await step(k+'.finds',()=>askAI('Question: '+run.q+'\n\nRead each source. Pull out only findings that help answer the question. For each give: "pmid"; "claim", one plain sentence that says no more than the source does; "quote", the sentence that supports it, copied character for character from the source; "design", such as randomized trial, meta-analysis, cohort, guideline; "n", the number of patients as written in the source, or "". Skip sources that do not help. Include findings that disagree with each other. At most 10.\nReply as {"findings":[{"pmid":"","claim":"","quote":"","design":"","n":""}]}\n\n'+live.map(src).join('\n\n')));
   const finds=arr(o.findings);setSt(k,'done',finds.length+(finds.length===1?' finding':' findings')+' from '+arts.length);return{arts,finds}}
 async function own(plan){if(run.off.includes('files')){setSt('files','','Off');return{docs:[],points:[]}}
-  setSt('files','go','Reading');const files=await all('files');const docs=await step('files.docs',async()=>pick(library(files),plan.terms.concat([run.q]),run.ai?8:5));
+  setSt('files','go','Reading');const files=await all('files');const docs=await step('files.docs',async()=>pick(library(files),plan.terms.concat([run.q]),run.ai?10:5));
   if(!run.ai||!docs.length){setSt('files','done',docs.length?docs.length+' pages':'Nothing found');return{docs,points:[]}}
-  const o=await step('files.points',()=>askAI('Question: '+run.q+'\n\nThese are pages from the crew\'s own protocols and files. List what they say that bears on the question. For each give "ref"; "point", one plain sentence; "quote", the supporting words copied character for character from the page. If no page covers the question, reply with an empty list.\nReply as {"points":[{"ref":"","point":"","quote":""}]}\n\n'+docs.map(d=>'<protocol ref="'+esc(d.ref)+'" name="'+esc(d.name)+'">\n'+esc(d.text)+'\n</protocol>').join('\n\n')));
+  const o=await step('files.points',()=>askAI('Question: '+run.q+'\n\nThese are pages from the crew\'s own protocols and files. List what they say that bears on the question. For each give "ref"; "point", one plain sentence; "quote", the supporting words copied character for character from the page. If a page covers the condition but does not mention the treatment asked about, include what it does direct. If no page touches the question at all, reply with an empty list.\nReply as {"points":[{"ref":"","point":"","quote":""}]}\n\n'+docs.map(d=>'<protocol ref="'+esc(d.ref)+'" name="'+esc(d.name)+'">\n'+esc(d.text)+'\n</protocol>').join('\n\n')));
   const byRef=Object.fromEntries(docs.map(d=>[d.ref,d]));const points=arr(o.points).filter(p=>p&&byRef[p.ref]&&quoted(p.quote,byRef[p.ref].text));
   setSt('files','done',points.length?points.length+(points.length===1?' match':' matches'):'Not covered');return{docs,points}}
 async function doWork(){const q=run.q,R=run;
@@ -145,7 +145,7 @@ async function doWork(){const q=run.q,R=run;
   const res=await Promise.allSettled([gather('studies',HUMAN,plan,18),gather('guide','AND '+GUIDE+' '+HUMAN,plan,8),own(plan)]);
   const bad=res.find(r=>r.status==='rejected');if(bad)throw bad.reason;
   const[S,G,O]=res.map(r=>r.value);
-  const arts={},rank=[];S.arts.concat(G.arts).forEach(a=>{if(!arts[a.pmid])rank.push(a.pmid);arts[a.pmid]=a}); /* keep PubMed's best-match order */
+  const arts={},rank=[];const seen={};S.arts.concat(G.arts).forEach(a=>{const t=norm(a.title);if(seen[t]&&seen[t]!==a.pmid)return;seen[t]=a.pmid;if(!arts[a.pmid])rank.push(a.pmid);arts[a.pmid]=a}); /* keep PubMed's best-match order */
   /* rule 1: the quote must be in the source */
   const claims=[],out=[];let n=0;
   S.finds.concat(G.finds).forEach(f=>{const a=f&&arts[f.pmid];if(!a||!f.claim)return;if(claims.some(c=>c.pmid===f.pmid&&norm(c.quote)===norm(f.quote)))return;
@@ -218,7 +218,7 @@ async function vAnswer(id){const a=await one('answers',id);if(!a)return go('answ
      +(!a.own.length?'<p>'+(a.ai?'Your protocols and files do not appear to cover this.':'These pages may cover it.')+'</p>':'')
      +(a.pages.length?'<details'+(a.ai?'':' open')+'><summary>'+(a.ai?'Other pages it looked at':'Protocol pages')+'</summary><ul>'+a.pages.map(p=>'<li>'+(p.url?'<a href="'+esc(p.url)+'">'+esc(p.name)+'</a>':esc(p.name))+' <span class="mute">'+esc(p.where)+'</span></li>').join('')+'</ul></details>':'')
      +'<p>Any protocol change goes to the Medical Director.</p></section></div><div class="col">'
-   +(a.sources.length?'<section class="card"><h2>Sources</h2><p class="mute">Checked against the abstract on PubMed, not the full paper.</p>'+a.sources.map(s=>'<div class="src" id="s-'+s.num+'"><b>'+s.num+'. <a href="'+pm(s)+'" target="_blank" rel="noopener">'+esc(s.title)+'</a></b><span class="mute">'+esc(meta(s))+(s.claims[0].n?', '+esc(s.claims[0].n)+' patients':'')+'</span>'+s.claims.map(c=>'<blockquote>'+esc(c.quote)+'</blockquote>').join('')+'<span class="'+(a.checked?'ok':'bad')+'">'+(a.checked?'Quote found, claim checked':'Quote found, skeptic was off')+'</span>'+(s.pmc?'<a href="https://pmc.ncbi.nlm.nih.gov/articles/'+encodeURIComponent(s.pmc)+'/" target="_blank" rel="noopener">Free full paper</a>':'')+article(s)+'</div>').join('')+'</section>':'')
+   +(a.sources.length?'<section class="card"><h2>Sources</h2><p class="mute">Checked against the abstract on PubMed, not the full paper.</p>'+a.sources.map(s=>'<div class="src" id="s-'+s.num+'"><b>'+s.num+'. <a href="'+pm(s)+'" target="_blank" rel="noopener">'+esc(s.title)+'</a></b><span class="mute">'+esc(meta(s))+(s.claims[0].n?', '+esc(s.claims[0].n)+(/^[\d, ]+$/.test(s.claims[0].n)?' patients':''):'')+'</span>'+s.claims.map(c=>'<blockquote>'+esc(c.quote)+'</blockquote>').join('')+'<span class="'+(a.checked?'ok':'bad')+'">'+(a.checked?'Quote found, claim checked':'Quote found, skeptic was off')+'</span>'+(s.pmc?'<a href="https://pmc.ncbi.nlm.nih.gov/articles/'+encodeURIComponent(s.pmc)+'/" target="_blank" rel="noopener">Free full paper</a>':'')+article(s)+'</div>').join('')+'</section>':'')
    +(a.out.length?'<section class="card"><h2>Thrown out</h2>'+a.out.map(s=>'<div class="src"><b><a href="'+pm(s)+'" target="_blank" rel="noopener">'+esc(s.title)+'</a></b>'+(s.claim?'<span class="soft">'+esc(s.claim)+'</span>':'')+'<span class="bad">'+esc(s.why)+'</span></div>').join('')+'</section>':'')
    +(a.others.length?'<section class="card"><details'+(a.ai?'':' open')+'><summary>'+(a.ai?'Found but not used ('+a.others.length+')':'Found on PubMed ('+a.others.length+')')+'</summary>'+a.others.map(s=>'<div class="src" style="margin-top:12px"><b><a href="'+pm(s)+'" target="_blank" rel="noopener">'+esc(s.title)+'</a></b><span class="mute">'+esc(meta(s))+'</span>'+article(s)+'</div>').join('')+'</details></section>':'')
    +'</div></div><div class="row">'+(w?'<a class="btn main" href="#teach-'+a.id+'">Turn this into teaching</a>':'')+'<a class="btn" href="#print-answer-'+a.id+'">Print</a></div>'
