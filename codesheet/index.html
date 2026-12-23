@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trauma Star Code Sheet</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b2545">
+<style>
+:root{--c:#0b2545;--soft:#e9eff7;--ink:#101820;--mut:#4b5a68;--line:#c9d3dd}
+body.peds{--c:#6a1b9a;--soft:#f4eaf9}
+*{box-sizing:border-box}body{margin:0;font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:#fff}
+main{max-width:860px;margin:0 auto;padding:0 16px 40px}button,input{font:inherit}
+header{background:var(--c);color:#fff}header>div{max-width:860px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:12px}
+h1{margin:0;font-size:24px;flex:1}header button{background:none;border:1px solid #fff;color:#fff;border-radius:8px;padding:10px 14px;min-height:44px}
+.pick{display:grid;gap:16px;margin-top:24px}.pick button{border:0;border-radius:14px;color:#fff;padding:36px 20px;font-size:30px;font-weight:800;text-align:left}
+.pick small{display:block;font-size:16px;font-weight:500;margin-top:4px}
+.wt{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:16px 0}.wt label{font-size:14px;color:var(--mut)}
+.wt input{display:block;width:130px;font-size:30px;font-weight:800;padding:8px 10px;border:2px solid var(--c);border-radius:8px;color:var(--ink)}
+.wt button{min-height:52px;padding:10px 20px;border-radius:8px;border:2px solid var(--c);background:#fff;color:var(--c);font-weight:700}.wt button.go{background:var(--c);color:#fff}.wt button:disabled{opacity:.4}
+.warn{background:#ffd600;color:#2b2300;font-weight:700;border-radius:8px;padding:10px 12px;margin:10px 0}.stop{background:#b3261e;color:#fff}
+h2{background:var(--c);color:#fff;font-size:16px;margin:16px 0 0;padding:6px 10px;border-radius:6px 6px 0 0}
+.r{display:grid;grid-template-columns:1fr auto 92px;gap:2px 12px;padding:8px 10px;border:1px solid var(--line);border-top:0;align-items:center}.r:nth-of-type(even){background:var(--soft)}
+.r b{font-size:17px}.r .n{font-size:13px;color:var(--mut)}.d,.v{font-size:21px;font-weight:800;text-align:right;white-space:nowrap}.v{color:var(--c)}.v small{display:block;font-size:11px;font-weight:600;color:var(--mut);white-space:normal}
+table{width:100%;border-collapse:collapse}td,th{border:1px solid var(--line);padding:6px 8px;text-align:right;font-size:17px}th{font-size:13px;color:var(--mut)}td:first-child,th:first-child{text-align:left}td{font-weight:700}
+.foot{font-size:13px;color:var(--mut);margin-top:14px}.ph{display:none}
+@media(max-width:520px){.d,.v{font-size:18px}.r{grid-template-columns:1fr auto 74px;gap:2px 8px}.r b{font-size:16px}}
+@media print{@page{size:letter;margin:.35in}body{font-size:10.5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}header button,.wt,.no{display:none!important}main{max-width:none;padding:0;zoom:1.22}header>div{max-width:none;padding:4px 8px}h1{font-size:17px}
+.ph{display:flex;gap:16px;align-items:end;margin:6px 0;font-size:12px}.ph b{font-size:22px}.ph span{flex:1;border-bottom:1px solid #000;padding-top:12px}
+.cols{columns:2;column-gap:14px}section{break-inside:avoid}h2{font-size:11.5px;margin:6px 0 0;padding:3px 6px}.r{grid-template-columns:1fr auto 58px;padding:2px 6px;gap:0 6px}.r b{font-size:11px}.r .n{font-size:8.5px;line-height:1.2}.d,.v{font-size:12.5px}.v small{font-size:7.5px}td,th{font-size:10.5px;padding:2px 5px}th{font-size:8.5px}.warn{padding:4px 6px;margin:5px 0;font-size:10px}.foot{font-size:8.5px;margin-top:6px}}
+</style></head><body>
+<header><div><h1 id="ttl">Trauma Star Code Sheet</h1><button id="chg" hidden>Change sheet</button></div></header><main id="app"></main>
+<script>
+// Doses are copied from the MCFR protocols app (v3/meds.js). [name, dose, note, mg/mL or null, source: protocol key + exact entry name]
+// mL is shown only for strengths printed in the protocols or confirmed as Trauma Star stock.
+const S={adult:{t:'ADULT code sheet',min:30,max:300,g:[
+ ['Cardiac arrest (p. 72 to 74)',[
+  ['Defibrillation','Monitor setting','Per the manufacturer',null],
+  ['Epinephrine 0.1 mg/mL','1 mg','IV/IO every 3 to 5 min',.1,'arrest_a','Epinephrine 1:10,000 (0.1 mg/mL)'],
+  ['Amiodarone, 1st dose','300 mg','VF or pulseless VT',null,'arrest_a','Amiodarone — 1st dose'],
+  ['Amiodarone, 2nd dose','150 mg','',null,'arrest_a','Amiodarone — 2nd dose'],
+  ['Lidocaine, 1st dose','1-1.5 mg/kg','Instead of amiodarone',null,'arrest_a','Lidocaine (alternative)'],
+  ['Lidocaine, 2nd dose','0.5-0.75 mg/kg','',null,'arrest_a','Lidocaine — 2nd dose'],
+  ['Magnesium','2 g','Torsades. Pulseless: over 2 min',null,'torsades','Magnesium Sulfate'],
+  ['Calcium chloride 10%','1 g','High potassium',100,'arrest_so','Calcium Chloride 10%'],
+  ['Sodium bicarbonate 8.4%','1 mEq/kg','Acidosis or TCA. Flush line after calcium',1,'arrest_so','Sodium Bicarbonate 8.4%'],
+  ['Dextrose 10%','250 mL','Glucose under 60 in arrest',null,'arrest_so','Dextrose 10% (D10)']]],
+ ['Slow or fast heart rate (p. 55, 63 to 66)',[
+  ['Atropine','1 mg','Every 3 to 5 min, max total 3 mg. Not in MI',null,'brady','Atropine'],
+  ['Adenosine','12 mg','SVT. Rapid push with 20 mL flush. May repeat once',null,'svt','Adenosine'],
+  ['Amiodarone','150 mg','Stable wide complex. Over 10 min',null,'wct','Amiodarone']]],
+ ['Airway (p. 97)',[
+  ['Ketamine, induction','2 mg/kg','Slow, 1 to 2 min',100,'airway_a','Ketamine (induction)'],
+  ['Etomidate, alternate','0.3 mg/kg','',null,'airway_a','Etomidate (alternate induction)'],
+  ['Fentanyl, pre-treatment','100 mcg','Head injury or GCS 9 or less',.05,'airway_a','Fentanyl (head injury/GCS ≤9)'],
+  ['Rocuronium','1 mg/kg','May repeat once',10,'airway_a','Rocuronium'],
+  ['Ketamine, after the tube','2 mg/kg','Sedation is mandatory. May repeat once',100,'airway_a','Ketamine (post-intubation sedation)'],
+  ['Versed, after the tube','5 mg','May repeat once',5,'airway_a','Midazolam (Versed)']]],
+ ['Other emergencies',[
+  ['Epinephrine 1 mg/mL, IM','0.3 mg','Anaphylaxis. IM ONLY (p. 35)',1,'allergic','Epinephrine 1:1,000 (1 mg/mL)'],
+  ['Versed, seizure','5 mg','May repeat once (p. 46)',5,'seizure','Midazolam (Versed)'],
+  ['Naloxone','0.4-2 mg','Titrate to breathing (p. 85)',null,'narc','Naloxone (Narcan) IV/IO/IM'],
+  ['Normal saline','20 mL/kg','Check lung sounds and BP (p. 40)',null,'fluid','Normal Saline'],
+  ['TXA','2 g','Over 10 min, within 3 hours (p. 121)',null,'txa','Tranexamic Acid (TXA)'],
+  ['3% saline, herniation','250 mL','(p. 117)',null,'head','3% Hypertonic Saline — HERNIATION']]]]},
+peds:{t:'PEDIATRIC code sheet',min:2,max:60,g:[
+ ['Cardiac arrest (p. 72 to 75)',[
+  ['Defibrillation, 1st','2 J/kg','',null,'arrest_p','Defibrillation — 1st shock'],
+  ['Defibrillation, 2nd and after','4 J/kg','Never above 10 J/kg or the adult setting',null,'arrest_p','Defibrillation — 2nd shock'],
+  ['Epinephrine 0.1 mg/mL','0.01 mg/kg|max 1 mg','IV/IO every 3 to 5 min',.1,'arrest_p','Epinephrine 1:10,000 (0.1 mg/mL)'],
+  ['Amiodarone','5 mg/kg|max 300 mg','Up to 3 doses total',null,'arrest_p','Amiodarone'],
+  ['Lidocaine','1 mg/kg','Instead of amiodarone',null,'arrest_p','Lidocaine (alternative)'],
+  ['Magnesium','50 mg/kg|max 2 g','Torsades. Over 10 min',null,'torsades','Magnesium Sulfate'],
+  ['Calcium chloride 10%','20 mg/kg|max 1 g','High potassium',100,'arrest_so','Calcium Chloride 10%'],
+  ['Sodium bicarbonate','1 mEq/kg','mL is for 8.4%. Use 4.2% in small children: double the mL',1,'arrest_so','Sodium Bicarbonate 8.4%'],
+  ['Dextrose 10%','5 mL/kg|max 250 mL','Low glucose',null,'arrest_so','Dextrose 10% (D10)']]],
+ ['Slow or fast heart rate (p. 55, 63 to 66)',[
+  ['Epinephrine 0.1 mg/mL','0.01 mg/kg|max 1 mg','Slow rate, after oxygen and ventilation',.1,'brady','Epinephrine 1:10,000 (0.1 mg/mL)'],
+  ['Atropine','0.02 mg/kg|min 0.1 mg|max 0.5 mg','AV block. May repeat once',null,'brady','Atropine'],
+  ['Adenosine, 1st','0.1 mg/kg|max 6 mg','SVT. Rapid push with 10 mL flush',null,'svt','Adenosine — 1st dose'],
+  ['Adenosine, 2nd','0.2 mg/kg|max 12 mg','If no change in 1 min',null,'svt','Adenosine — 2nd dose'],
+  ['Cardioversion, 1st','1 J/kg','Synchronized',null,'svt','Cardioversion — 1st shock'],
+  ['Cardioversion, 2nd','2 J/kg','Synchronized',null,'svt','Cardioversion — if not effective']]],
+ ['Airway (p. 98)',[
+  ['Atropine, pre-treatment','0.02 mg/kg|min 0.1 mg|max 0.5 mg','',null,'airway_p','Atropine (pre-treat)'],
+  ['Fentanyl, pre-treatment','1 mcg/kg|max 50 mcg','Head injury or GCS 9 or less',.05,'airway_p','Fentanyl (pre-treatment)'],
+  ['Ketamine, induction','1.5 mg/kg','Slow, 1 to 2 min',100,'airway_p','Ketamine (induction)'],
+  ['Rocuronium','1 mg/kg','May repeat once',10,'airway_p','Rocuronium'],
+  ['Ketamine, after the tube','1.5 mg/kg','Sedation is mandatory. May repeat once',100,'airway_p','Ketamine (post-intubation)'],
+  ['Versed, after the tube','0.1 mg/kg|max 5 mg','May repeat once',5,'airway_p','Midazolam (Versed)']]],
+ ['Other emergencies',[
+  ['Epinephrine 1 mg/mL, IM','0.01 mg/kg|max 0.3 mg','Anaphylaxis. IM ONLY (p. 35)',1,'allergic','Epinephrine 1:1,000 (1 mg/mL)'],
+  ['Versed, seizure','0.1 mg/kg|max 5 mg','(p. 46)',5,'seizure','Midazolam (Versed)'],
+  ['Naloxone','0.1 mg/kg|max 2 mg','(p. 85)',null,'narc','Naloxone (Narcan)'],
+  ['Normal saline, child','20 mL/kg','Over 10 min (p. 40)',null,'fluid','Normal Saline'],
+  ['Normal saline, infant or newborn','10 mL/kg','Over 10 min (p. 40)',null]]]]}};
+const $=i=>document.getElementById(i),r=(n,k)=>{const f=Math.pow(10,k);return Math.round((n+1e-9)*f)/f};
+const show=n=>String(n>=100?r(n,0):n>=10?r(n,1):n>=1?r(n,2):r(n,3));
+const vol=n=>n<1?r(n,2).toFixed(2):r(n,1).toFixed(1);
+const toMg=(n,u)=>u==='g'?n*1000:u==='mcg'?n/1000:n;
+function dose(s,kg){ // returns {lo,hi,u,capped}
+  const p=s.split('|'),m=/^([\d.]+)(?:-([\d.]+))?\s*(mg|mcg|g|mEq|mL|J)(\/kg)?$/.exec(p[0]);if(!m)return null;
+  const u=m[3],k=m[4]?kg:1;let lo=+m[1]*k,hi=m[2]?+m[2]*k:lo,capped='';
+  p.slice(1).forEach(x=>{const c=/^(min|max) ([\d.]+) (\w+)$/.exec(x),lim=u==='mg'&&c[3]==='g'?+c[2]*1000:+c[2];
+    if(c[1]==='max'&&hi>lim){hi=lim;lo=Math.min(lo,lim);capped='max dose'}if(c[1]==='min'&&lo<lim){lo=lim;hi=Math.max(hi,lim);capped='minimum dose'}});
+  return{lo,hi,u,capped};
+}
+function row(x,kg){
+  const[d0,s,note,conc]=x,d=dose(s,kg);let a=s,v='',w='';
+  if(d){a=show(d.lo)+(d.hi!==d.lo?' to '+show(d.hi):'')+' '+d.u;if(d.u==='J')a=r(d.lo,0)+' J';
+    if(conc){const ml=(d.u==='mEq'?d.lo:toMg(d.lo,d.u))/conc;v=vol(ml)+' mL';if(ml<.1)w='<small>Tiny volume: dilute</small>'}}
+  const per=/\/kg/.test(s)?s.split('|')[0]+(d.capped?', '+d.capped:''):'';
+  return'<div class="r"><div><b>'+d0+'</b><div class="n">'+[note,per].filter(Boolean).join(' · ')+'</div></div><div class="d">'+a+'</div><div class="v">'+(v||(d&&d.u!=='J'&&d.u!=='mL'?'<small>mL: check vial</small>':''))+w+'</div></div>';
+}
+function drips(k,kg){
+  const T=(n,rows,u,f)=>'<table><tr><th>'+n+'</th><th>4 mg in 250 mL</th><th>8 mg in 250 mL</th></tr>'+rows.map(q=>'<tr><td>'+q+' '+u+'</td><td>'+r(f(q)*60/16,1).toFixed(1)+' mL/hr</td><td>'+r(f(q)*60/32,1).toFixed(1)+' mL/hr</td></tr>').join('')+'</table>';
+  return'<section><h2>Pressor drips</h2><div class="warn" style="margin:0;border-radius:0">LIMITS PENDING MEDICAL DIRECTOR</div>'+(k==='adult'?T('Levophed',[5,10,20,30],'mcg/min',q=>q)+T('Epinephrine',[2,5,10],'mcg/min',q=>q):T('Epinephrine',[.1,.3,.5,1],'mcg/kg/min',q=>q*kg))+'</section>';
+}
+let kind='',kg=0;
+function home(){kind='';kg=0;document.body.className='';$('ttl').textContent='Trauma Star Code Sheet';$('chg').hidden=true;
+  $('app').innerHTML='<div class="pick"><button style="background:#0b2545" data-k="adult">ADULT<small>Adult doses only</small></button><button style="background:#6a1b9a" data-k="peds">PEDIATRIC<small>Pediatric doses only</small></button></div><div class="warn">DRAFT. Not for patient care until the Medical Director approves it.</div>';
+  document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>open_(b.dataset.k));}
+function open_(k){kind=k;kg=0;document.body.className=k;$('ttl').textContent=S[k].t;$('chg').hidden=false;
+  $('app').innerHTML='<div class="wt"><label>Weight, kg<input id="kg" inputmode="decimal" autocomplete="off"></label><label>or pounds<input id="lb" inputmode="decimal" autocomplete="off"></label><button class="go" id="pr" disabled>Print</button><button id="clr">Clear</button></div><div id="out"></div>';
+  $('kg').oninput=()=>{kg=+$('kg').value||0;$('lb').value=kg?r(kg*2.20462,1):'';draw()};$('lb').oninput=()=>{const l=+$('lb').value||0;kg=l?r(l/2.20462,1):0;$('kg').value=kg||'';draw()};
+  $('clr').onclick=()=>open_(kind);$('pr').onclick=()=>print();draw();$('kg').focus();}
+function draw(){const s=S[kind],ok=kg>=s.min&&kg<=s.max;$('pr').disabled=!ok;
+  if(!ok){$('out').innerHTML=kg?'<div class="warn stop">'+(kind==='adult'?(kg<s.min?'Under 30 kg. Use the pediatric sheet.':'Check the weight.'):(kg>s.max?'Over 60 kg. Use the adult sheet.':'Check the weight. This sheet starts at 2 kg.'))+'</div>':'<p>Enter the weight to fill in the sheet.</p>';return}
+  $('out').innerHTML='<div class="ph"><b>'+kg+' kg ('+r(kg*2.20462,1)+' lb)</b><span>Date / run no.</span><span>Checked by</span><span>Second check</span></div><div class="warn">DRAFT. Not for patient care until the Medical Director approves it.</div><div class="cols">'+s.g.map(g=>'<section><h2>'+g[0]+'</h2>'+g[1].map(x=>row(x,kg)).join('')+'</section>').join('')+drips(kind,kg)+'</div><div class="foot">Doses from MCFR 2025 Protocols V42. mL is for Trauma Star vials: ketamine 100 mg/mL, Versed 5 mg/mL, fentanyl 50 mcg/mL, rocuronium 10 mg/mL. Check the label and double-check every dose.'+(kind==='peds'?' Limits added where the protocol line prints none: amiodarone, calcium, dextrose and slow-rate epinephrine stop at the adult dose; Versed stops at the formulary 5 mg; fentanyl stops at the pain page 50 mcg; airway atropine uses the slow-rate page limits.':'')+' Weight is not saved.</div>';}
+$('chg').onclick=home;home();
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
