@@ -3,7 +3,7 @@
    Two safety rules live in code, not in the AI: a claim is thrown out unless its quote is word for word in the source,
    and a citation is dropped unless it points at a source that passed. */
 (function(){'use strict';
-const VERSION='2026-12-23a';
+const VERSION='2026-12-23b';
 const $=s=>document.querySelector(s),view=$('#view');
 const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const arr=x=>Array.isArray(x)?x:[];
@@ -120,7 +120,7 @@ async function work(){run.busy=true;run.err='';run.note='';paintRun();try{await 
   catch(e){run.busy=false;run.err=e.message||'Something went wrong.';Object.keys(run.st).forEach(k=>{if(run.st[k][0]==='go')run.st[k]=['bad','Stopped']});paintRun()}}
 async function gather(k,filter,plan,max){const off=run.off.includes(k);if(off){setSt(k,'','Off');return{arts:[],finds:[]}}
   setSt(k,'go','Searching PubMed');
-  const arts=await step(k+'.arts',async()=>{let a=await find(plan[k],filter,max);if(!a.length)a=await find([words(run.q).slice(0,6).join(' OR ')],filter,6);return a});
+  const arts=await step(k+'.arts',async()=>{let a=await find(plan[k],filter,max);if(!a.length&&k==='studies')a=await find([words(run.q).slice(0,6).join(' OR ')],filter,6);return a});
   const live=arts.filter(a=>a.abstract&&!a.types.includes('Retracted Publication'));
   if(!run.ai||!live.length){setSt(k,'done',arts.length?arts.length+' found':'Nothing found');return{arts,finds:[]}}
   setSt(k,'go','Reading '+live.length);
@@ -133,7 +133,7 @@ async function own(plan){if(run.off.includes('files')){setSt('files','','Off');r
   const byRef=Object.fromEntries(docs.map(d=>[d.ref,d]));const points=arr(o.points).filter(p=>p&&byRef[p.ref]&&quoted(p.quote,byRef[p.ref].text));
   setSt('files','done',points.length?points.length+(points.length===1?' match':' matches'):'Not covered');return{docs,points}}
 async function doWork(){const q=run.q,R=run;
-  const plain=()=>{const w=words(q).slice(0,7);return{studies:[w.join(' AND '),w.join(' OR ')],guide:[w.slice(0,4).join(' AND '),w.join(' OR ')],terms:w}};
+  const plain=()=>{const w=words(q).slice(0,7);return{studies:[w.join(' AND '),w.join(' OR ')],guide:[w.slice(0,3).join(' AND '),w.slice(0,2).join(' AND ')],terms:w}};
   let plan=plain();
   if(R.ai){AG.forEach(a=>{if(!R.st[a[0]])R.st[a[0]]=['','Waiting']});R.note='Planning the search';paintRun();
     const o=await step('plan',()=>askAI((R.prev?'This follows an earlier question: '+R.prev.q+'\nEarlier short answer: '+R.prev.short+'\n\n':'')+'Question: '+q+'\n\nPlan the search. "studies": two PubMed queries, the first specific, the second broader. "guide": two shorter PubMed queries naming only the condition and the treatment, because a guideline filter is added. Use simple words joined with AND and OR and brackets, with synonyms. "terms": 6 to 12 words or drug names, including abbreviations, to look up in an EMS protocol book.\nReply as {"studies":["",""],"guide":["",""],"terms":[""]}'));
@@ -141,12 +141,12 @@ async function doWork(){const q=run.q,R=run;
   const res=await Promise.allSettled([gather('studies',HUMAN,plan,12),gather('guide','AND '+GUIDE+' '+HUMAN,plan,8),own(plan)]);
   const bad=res.find(r=>r.status==='rejected');if(bad)throw bad.reason;
   const[S,G,O]=res.map(r=>r.value);
-  const arts={};S.arts.concat(G.arts).forEach(a=>arts[a.pmid]=a);
+  const arts={},rank=[];S.arts.concat(G.arts).forEach(a=>{if(!arts[a.pmid])rank.push(a.pmid);arts[a.pmid]=a}); /* keep PubMed's best-match order */
   /* rule 1: the quote must be in the source */
   const claims=[],out=[];let n=0;
   S.finds.concat(G.finds).forEach(f=>{const a=f&&arts[f.pmid];if(!a||!f.claim)return;if(claims.some(c=>c.pmid===f.pmid&&norm(c.quote)===norm(f.quote)))return;
     if(quoted(f.quote,a.title+' '+a.abstract))claims.push({id:'c'+(++n),pmid:f.pmid,claim:str(f.claim),quote:str(f.quote),design:str(f.design),n:str(f.n)});else out.push({pmid:f.pmid,claim:str(f.claim),why:'The quoted words are not in the source.'})});
-  Object.values(arts).forEach(a=>{if(a.types.includes('Retracted Publication'))out.push({pmid:a.pmid,claim:'',why:'This paper was retracted.'})});
+  rank.map(i=>arts[i]).forEach(a=>{if(a.types.includes('Retracted Publication'))out.push({pmid:a.pmid,claim:'',why:'This paper was retracted.'})});
   let keep=claims,checked=false;
   if(R.off.includes('skeptic')||!R.ai)setSt('skeptic','',R.ai?'Off':'Needs an AI');
   else if(!claims.length)setSt('skeptic','done','Nothing to check');
@@ -168,7 +168,7 @@ async function doWork(){const q=run.q,R=run;
   const lite=a=>({pmid:a.pmid,title:a.title,journal:a.journal,year:a.year,types:a.types,pmc:a.pmc,abstract:a.abstract});
   await save('answers',{id:R.id,ts:Date.now(),q,prev:R.prev&&R.prev.id,ai:R.ai,by:Object.keys(R.by),checked,write:w,
     sources:order.map(p=>Object.assign(lite(arts[p]),{num:num[p],claims:keep.filter(c=>c.pmid===p)})),out:out.map(x=>Object.assign({},x,{title:arts[x.pmid].title})),
-    others:Object.values(arts).filter(a=>!num[a.pmid]&&!a.types.includes('Retracted Publication')).map(lite),
+    others:rank.map(i=>arts[i]).filter(a=>!num[a.pmid]&&!a.types.includes('Retracted Publication')).map(lite),
     own:O.points.map(p=>({num:pnum[p.ref],name:lib[p.ref].name,where:lib[p.ref].where,url:lib[p.ref].url||'',point:p.point,quote:p.quote})),
     pages:O.docs.filter(d=>!pnum[d.ref]).map(d=>({name:d.name,where:d.where,url:d.url||''})),teach:{}})}
 
