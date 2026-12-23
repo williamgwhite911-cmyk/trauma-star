@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trauma Star IV Calculator</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b2545">
+<style>
+:root{--bg:#f3f6f9;--card:#fff;--ink:#101820;--mut:#4b5a68;--line:#c3ced9;--c:#0b2545;--on:#0b5cad;--res:#e4f1ff}
+@media(prefers-color-scheme:dark){:root{--bg:#0a1622;--card:#122334;--ink:#f1f6fa;--mut:#a9bac9;--line:#33495e;--c:#07111b;--on:#2f86de;--res:#163a5c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}button,input,select{font:inherit;color:inherit}
+header{background:var(--c);color:#fff}header div,main{max-width:620px;margin:0 auto;padding:12px 16px}header div{display:flex;align-items:center}h1{font-size:22px;margin:0;flex:1}header button{background:none;border:1px solid #fff;color:#fff;border-radius:8px;min-height:44px;padding:0 16px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}label,.lb{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
+input,select{width:100%;min-height:50px;padding:8px 12px;border:2px solid var(--line);border-radius:8px;background:var(--card);font-size:20px;font-weight:700}input:focus,select:focus,button:focus-visible{outline:3px solid var(--on);outline-offset:1px}
+.g{display:grid;gap:10px;grid-template-columns:1fr 1fr}.g3{grid-template-columns:1.2fr 1fr 1fr}.cl{display:grid;gap:8px;grid-template-columns:1fr 1fr}.cl button{min-height:56px;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:transparent;text-align:left;font-weight:800;font-size:17px;line-height:1.25}.cl small{display:block;font-weight:500;font-size:13px;color:var(--mut)}.cl button[aria-pressed=true]{background:var(--on);border-color:var(--on);color:#fff}.cl button[aria-pressed=true] small{color:#fff}.conc{margin-top:10px;font-weight:700}
+.tg{display:grid;gap:8px;margin-top:12px}.seg{display:flex;border:2px solid var(--line);border-radius:10px;overflow:hidden}.seg button{flex:1;min-height:50px;border:0;background:transparent;font-size:17px;font-weight:700}.seg button+button{border-left:1px solid var(--line)}.seg button[aria-pressed=true]{background:var(--on);color:#fff}
+.big input{font-size:32px;font-weight:800;min-height:66px}.big input.long{font-size:23px}.calc input{background:var(--res);border-color:var(--on)}.tag{font-size:13px;font-weight:700;color:var(--mut);min-height:20px}.calc .tag{color:var(--on)}@media(prefers-color-scheme:dark){.calc .tag{color:#8cc4ff}}
+.msg{border-radius:8px;padding:10px 12px;margin-top:10px;font-weight:700}.y{background:#ffd600;color:#2b2300}.r{background:#b3261e;color:#fff}.ok{color:var(--mut);font-size:15px;margin-top:10px}
+ol{margin:6px 0 0;padding-left:22px}summary{font-weight:700;min-height:32px}.also{font-size:16px}.also b{white-space:nowrap}.ft{font-size:13px;color:var(--mut)}
+</style></head><body>
+<header><div><h1>IV Calculator</h1><button id="clr">Clear</button></div></header><main>
+<section><label for="drug">Drip</label><select id="drug"></select>
+ <div id="cbox"><div class="lb" style="margin-top:12px">Bag strength. Match it to the label.</div><div id="cl" class="cl"></div></div>
+ <div id="own" hidden><div class="g g3" style="margin-top:10px"><div><label for="amt">Drug in bag</label><input id="amt" inputmode="decimal" autocomplete="off"></div><div><label for="au">Unit</label><select id="au"></select></div><div><label for="vol">Bag, mL</label><input id="vol" inputmode="decimal" autocomplete="off"></div></div></div><div class="conc" id="conc"></div></section>
+<section><div class="g"><div><label for="kg">Weight, kg</label><input id="kg" inputmode="decimal" autocomplete="off"></div><div><label for="lb">or pounds</label><input id="lb" inputmode="decimal" autocomplete="off"></div></div></section>
+<section><div class="lb">Dose units. Tap to switch and the dose converts for you.</div>
+ <div class="tg"><div class="seg" data-g="m" role="group" aria-label="Drug unit"></div><div class="seg" data-g="w" role="group" aria-label="Weight"><button data-v="0">Not by weight</button><button data-v="1">Per kg</button></div><div class="seg" data-g="t" role="group" aria-label="Time"><button data-v="min">Per minute</button><button data-v="hr">Per hour</button></div></div>
+ <div class="g big" style="margin-top:14px"><div id="bd"><label for="dose">Dose, <b id="du"></b></label><input id="dose" inputmode="decimal" autocomplete="off"><div class="tag" id="dt"></div></div><div id="br"><label for="rate">Pump, <b>mL/hr</b></label><input id="rate" inputmode="decimal" autocomplete="off"><div class="tag" id="rt"></div></div></div>
+ <div id="note" role="status"></div></section>
+<section id="alsoBox" hidden><div class="lb">Same drip in other units</div><div class="also" id="also"></div></section>
+<section id="mathBox" hidden><details open><summary>Show the math</summary><ol id="math"></ol></details></section>
+<p class="ft">DRAFT. Not yet approved by the Medical Director. It only does the math: check the bag label, the units on the pump, and have a second person confirm. National standard strengths are from ASHP Standardize 4 Safety. Nothing you type is saved.</p></main>
+<script>
+// c: bag strengths [number, unit per mL, tag, note]. T = Trauma Star mix (Auto Chart). S = national standard (ASHP Standardize 4 Safety, adult). P = the same, pediatric list only. O = other strength listed in the Auto Chart.
+// d: starting dose unit. x: extra drug units to offer. k: documented range 30 kg and up, p: under 30 kg (MCFR V42 and the formularies). Ranges only catch unit mistakes, they are not orders.
+const G=[['Pressors and heart squeeze',[
+{n:'Levophed (norepinephrine)',d:'mcg|0|min',c:[[16,'mcg','T','4 mg in 250'],[32,'mcg','T','8 mg in 250'],[64,'mcg','S'],[128,'mcg','O']],k:[2,50,'mcg|0|min'],hi:30,p:[.02,.1,'mcg|1|min']},
+{n:'Epinephrine',d:'mcg|0|min',c:[[16,'mcg','T','4 mg in 250'],[32,'mcg','T','8 mg in 250'],[20,'mcg','S'],[40,'mcg','S'],[10,'mcg','P']],k:[1,15,'mcg|0|min'],hi:10,p:[.05,1,'mcg|1|min']},
+{n:'Vasopressin',d:'units|0|min',c:[[.2,'units','S'],[.4,'units','S'],[1,'units','S'],[.05,'units','P']],x:['milliunits']},
+{n:'Phenylephrine (Neo-Synephrine)',d:'mcg|0|min',c:[[80,'mcg','S'],[400,'mcg','S'],[40,'mcg','O'],[100,'mcg','O'],[200,'mcg','O']]},
+{n:'Dopamine',d:'mcg|1|min',c:[[1600,'mcg','S','400 mg in 250'],[3200,'mcg','S','800 mg in 250'],[800,'mcg','P']],k:[5,20,'mcg|1|min'],p:[5,20,'mcg|1|min'],done:1},
+{n:'Dobutamine',d:'mcg|1|min',c:[[2000,'mcg','S','500 mg in 250'],[4000,'mcg','S','1,000 mg in 250'],[1000,'mcg','P']]},
+{n:'Milrinone (Primacor)',d:'mcg|1|min',c:[[200,'mcg','S'],[100,'mcg','P']]},
+{n:'Isoproterenol (Isuprel)',d:'mcg|0|min',c:[[4,'mcg','S'],[20,'mcg','P'],[64,'mcg','P']]},
+{n:'Angiotensin II (Giapreza)',d:'ng|1|min',x:['ng'],c:[[10,'mcg','O','2.5 mg in 250']]}]],
+['Heart rhythm',[
+{n:'Amiodarone',d:'mg|0|min',c:[[1.8,'mg','S','450 mg in 250'],[1.5,'mg','O'],[3.6,'mg','O']]},
+{n:'Lidocaine',d:'mg|0|min',c:[[4,'mg','S'],[8,'mg','S']]},
+{n:'Diltiazem (Cardizem)',d:'mg|0|hr',c:[[1,'mg','S']]},
+{n:'Procainamide',d:'mg|0|min',c:[[4,'mg','O']]},
+{n:'Esmolol (Brevibloc)',d:'mcg|1|min',c:[[10,'mg','S'],[20,'mg','S']],k:[50,200,'mcg|1|min'],done:1}]],
+['Blood pressure and vessels',[
+{n:'Nicardipine (Cardene)',d:'mg|0|hr',c:[[.1,'mg','S'],[.2,'mg','S'],[.5,'mg','S']],k:[2.5,15,'mg|0|hr'],done:1},
+{n:'Clevidipine (Cleviprex)',d:'mg|0|hr',c:[[.5,'mg','P']]},
+{n:'Nitroglycerin',d:'mcg|0|min',c:[[100,'mcg','S'],[200,'mcg','S'],[400,'mcg','S']]},
+{n:'Nitroprusside (Nipride)',d:'mcg|1|min',c:[[200,'mcg','S'],[500,'mcg','S']]},
+{n:'Labetalol',d:'mg|0|min',c:[[1,'mg','S'],[5,'mg','S']]},
+{n:'Fenoldopam',d:'mcg|1|min',c:[[100,'mcg','O']]},
+{n:'Epoprostenol (Flolan, Veletri)',d:'ng|1|min',x:['ng'],c:[]},
+{n:'Treprostinil (Remodulin)',d:'ng|1|min',x:['ng'],c:[]},
+{n:'Alprostadil (Prostin)',d:'mcg|1|min',c:[[5,'mcg','P'],[10,'mcg','P']]}]],
+['Sedation and pain',[
+{n:'Propofol (Diprivan)',d:'mcg|1|min',c:[[10,'mg','S','1,000 mg in 100']],k:[5,50,'mcg|1|min']},
+{n:'Ketamine',d:'mg|1|hr',c:[[5,'mg','T','500 mg in 100'],[2,'mg','S'],[10,'mg','S'],[1,'mg','O']],k:[.1,4,'mg|1|hr'],p:[.1,2,'mg|1|hr']},
+{n:'Versed (midazolam)',d:'mg|1|hr',c:[[1,'mg','T','100 mg in 100'],[5,'mg','S'],[.3,'mg','P']],k:[.05,.1,'mg|1|hr'],p:[.05,.1,'mg|1|hr']},
+{n:'Fentanyl',d:'mcg|1|hr',c:[[10,'mcg','T','1,000 mcg in 100'],[50,'mcg','S'],[20,'mcg','O']],k:[1,2,'mcg|1|hr'],p:[1,2,'mcg|1|hr']},
+{n:'Precedex (dexmedetomidine)',d:'mcg|1|hr',c:[[4,'mcg','S']]},
+{n:'Morphine',d:'mg|0|hr',c:[[1,'mg','S'],[5,'mg','S'],[.2,'mg','P'],[.5,'mg','P']]},
+{n:'Hydromorphone (Dilaudid)',d:'mg|0|hr',c:[[.2,'mg','S'],[1,'mg','S'],[5,'mg','S'],[.5,'mg','O']]},
+{n:'Lorazepam (Ativan)',d:'mg|0|hr',c:[[1,'mg','S']]},
+{n:'Remifentanil',d:'mcg|1|min',c:[[50,'mcg','P'],[20,'mcg','P'],[100,'mcg','P']]},
+{n:'Pentobarbital',d:'mg|1|hr',c:[[8,'mg','P'],[50,'mg','P'],[10,'mg','O']]},
+{n:'Naloxone (Narcan)',d:'mg|0|hr',c:[[16,'mcg','S'],[40,'mcg','S'],[400,'mcg','P']]}]],
+['Paralytics (never without sedation)',[
+{n:'Rocuronium',d:'mcg|1|min',c:[[1,'mg','T','100 mg in 100'],[10,'mg','S']],k:[4,16,'mcg|1|min'],p:[4,16,'mcg|1|min']},
+{n:'Vecuronium',d:'mcg|1|min',c:[[1,'mg','S']]},
+{n:'Cisatracurium (Nimbex)',d:'mcg|1|min',c:[[2,'mg','S'],[1,'mg','P']]},
+{n:'Atracurium',d:'mcg|1|min',c:[[1,'mg','O']]}]],
+['Clotting and bleeding',[
+{n:'Heparin',d:'units|1|hr',c:[[100,'units','S','25,000 units in 250'],[50,'units','P','25,000 units in 500']]},
+{n:'Argatroban',d:'mcg|1|min',c:[[1,'mg','S']]},
+{n:'Bivalirudin (Angiomax)',d:'mg|1|hr',c:[[5,'mg','O']]},
+{n:'Alteplase (tPA)',d:'mg|0|hr',c:[[1,'mg','S']]},
+{n:'Eptifibatide (Integrilin)',d:'mcg|1|min',c:[[.75,'mg','O']]},
+{n:'Tirofiban (Aggrastat)',d:'mcg|1|min',c:[[50,'mcg','O']]},
+{n:'Cangrelor (Kengreal)',d:'mcg|1|min',c:[[200,'mcg','O']]},
+{n:'Tranexamic acid (TXA) drip',d:'mg|1|hr',c:[[10,'mg','S']]},
+{n:'Aminocaproic acid (Amicar)',d:'g|0|hr',x:['g'],c:[[20,'mg','P'],[100,'mg','P']]}]],
+['Insulin, electrolytes and other',[
+{n:'Insulin, regular',d:'units|0|hr',c:[[1,'units','S','100 units in 100'],[16,'units','S','overdose use only'],[.2,'units','P']]},
+{n:'Magnesium sulfate',d:'g|0|hr',x:['g'],c:[[40,'mg','S'],[20,'mg','O'],[80,'mg','O']]},
+{n:'Potassium chloride',d:'mEq|0|hr',c:[[.2,'mEq','O','20 mEq in 100']]},
+{n:'Sodium bicarbonate',d:'mEq|0|hr',c:[[.15,'mEq','O','150 mEq in 1,000'],[.5,'mEq','P'],[1,'mEq','P']]},
+{n:'Furosemide (Lasix)',d:'mg|0|hr',c:[[2,'mg','S'],[10,'mg','S'],[1,'mg','O']]},
+{n:'Bumetanide (Bumex)',d:'mg|0|hr',c:[[.1,'mg','S'],[.25,'mg','S']]},
+{n:'Octreotide',d:'mcg|0|hr',c:[[5,'mcg','S'],[10,'mcg','S'],[2.5,'mcg','P'],[50,'mcg','P']]},
+{n:'Pantoprazole (Protonix)',d:'mg|0|hr',c:[[.8,'mg','P']]},
+{n:'Oxytocin (Pitocin)',d:'milliunits|0|min',x:['milliunits'],c:[[.06,'units','S','30 units in 500']]},
+{n:'Terbutaline',d:'mcg|0|min',c:[[1,'mg','P']]},
+{n:'Aminophylline',d:'mg|1|hr',c:[]}]]];
+const D=[{n:'Any other drug',d:'mcg|0|min',c:[],any:1}].concat(...G.map(g=>g[1])),TAG={T:'Trauma Star mix',S:'National standard',P:'Pediatric standard',O:'Other listed strength'};
+const $=i=>document.getElementById(i),F={ng:.001,mcg:1,mg:1000,g:1e6,milliunits:.001,units:1,mEq:1},FAM={ng:'mcg',mcg:'mcg',mg:'mcg',g:'mcg',milliunits:'units',units:'units',mEq:'mEq'};
+let U={m:'mcg',w:0,t:'min'},src='',ex=0,tip='',ci=-1;// src: which box was typed; ex: its exact value; ci: bag picked, -1 none, 99 own mix
+const num=i=>{const s=$(i).value.trim().replace(/,/g,'');return/^(\d+\.?\d*|\.\d+)$/.test(s)?+s:0};
+const sig=n=>{if(!n)return'0';const a=n>=1000?Math.round(n):+n.toPrecision(4);return a.toLocaleString('en-US',{maximumFractionDigits:10})},plain=n=>sig(n).replace(/,/g,'');
+const dr=()=>D[$('drug').value],base=()=>FAM[U.m];
+const uf=(u,kg)=>F[u.m]*(u.w?kg:1)/(u.t==='hr'?60:1);// one of these units, in mcg (or units, or mEq) a minute
+const un=u=>u.m+(u.w?'/kg':'')+'/'+u.t,parse=s=>{const p=s.split('|');return{m:p[0],w:+p[1],t:p[2]}};
+const conc=()=>{if(ci===99){const a=num('amt'),v=num('vol');return a&&v?a*F[$('au').value]/v:0}const c=dr().c[ci];return c?c[0]*F[c[1]]:0};// mcg, units or mEq per mL
+const mset=()=>{const b=base(),x=dr().x||[];return b==='mcg'?['ng','mcg','mg','g'].filter(m=>m==='mcg'||m==='mg'||x.includes(m)||m===U.m):b==='units'?['milliunits','units'].filter(m=>m==='units'||x.includes(m)||m===U.m):['mEq']};
+function segs(){document.querySelector('[data-g=m]').innerHTML=mset().map(x=>'<button data-v="'+x+'">'+x+'</button>').join('');
+ document.querySelectorAll('.seg').forEach(s=>s.querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(U[s.dataset.g])===b.dataset.v);b.onclick=()=>tap(s.dataset.g,b.dataset.v)}));$('du').textContent=un(U)}
+function bags(){const d=dr();$('cl').innerHTML=d.c.map((c,i)=>'<button data-c="'+i+'" aria-pressed="'+(i===ci)+'">'+sig(c[0])+' '+c[1]+'/mL<small>'+(c[3]?c[3]+(/\d$/.test(c[3])?' mL':'')+'<br>':'')+TAG[c[2]]+'</small></button>').join('')+'<button data-c="99" aria-pressed="'+(ci===99)+'">My own mix<small>Type the amount and the bag size</small></button>';
+ $('cl').querySelectorAll('button').forEach(b=>b.onclick=()=>{ci=+b.dataset.c;tip='';bags();draw();if(ci===99)$('amt').focus()});$('own').hidden=ci!==99}
+function tap(g,v){if(g==='w')v=+v;if(U[g]===v)return;const kg=num('kg'),n=Object.assign({},U,{[g]:v});tip='';
+ if(src==='dose'&&ex){if(U.w!==n.w&&!kg){tip='Enter the weight first, so the dose can be converted.';draw();$('kg').focus();return}ex=ex*uf(U,kg)/uf(n,kg);$('dose').value=plain(ex)}
+ U=n;segs();draw()}
+function draw(){
+ const kg=num('kg'),c=conc(),b=base(),mass=b==='mcg',d=dr();let out='';
+ $('conc').textContent=c?(mass?sig(c)+' mcg per mL'+(c>=1000?' ('+sig(c/1000)+' mg per mL)':''):sig(c)+' '+b+' per mL'):ci===99?'Enter the drug amount and the bag size.':'Pick the bag strength.';
+ const need=!c?'bag':U.w&&!kg?'weight':'';let pm=0,rate=0;
+ if(ex&&!need){if(src==='dose'){pm=ex*uf(U,kg);rate=pm*60/c;$('rate').value=(Math.round(rate*10+1e-7)/10).toFixed(1)}else{rate=ex;pm=rate*c/60;$('dose').value=plain(pm/uf(U,kg))}}
+ else if(src==='dose')$('rate').value='';else if(src==='rate')$('dose').value='';
+ $('br').className=src==='dose'&&pm?'calc':'';$('bd').className=src==='rate'&&pm?'calc':'';$('rt').textContent=src==='dose'&&pm?'Calculated':'';$('dt').textContent=src==='rate'&&pm?'Calculated':'';
+ if(tip)out+='<div class="msg y">'+tip+'</div>';else if(ex&&need)out+='<div class="msg y">'+(need==='bag'?'Pick the bag strength first.':'Enter the weight.')+'</div>';else if(!ex)out+='<div class="ok">Type a dose to get the pump rate. Or type the pump rate to see the dose the patient is getting.</div>';
+ if(kg&&(kg<.4||kg>350))out+='<div class="msg r">Check the weight.</div>';
+ if(pm){
+  if(rate>999)out+='<div class="msg r">Over 999 mL/hr. Check the units.</div>';else if(rate<.1)out+='<div class="msg r">Under 0.1 mL/hr. Too slow for a pump. Check the units.</div>';
+  const small=kg&&kg<30,R=small?d.p:d.k;
+  if(!R)out+='<div class="msg y">No '+(small?'pediatric ':'')+'dose range on file'+(d.any?'.':' in our protocols for this drug.')+' This checks the math only, not the dose. Verify it against the order.</div>';
+  else{const q=parse(R[2]);if(q.w&&!kg)out+='<div class="msg y">Enter the weight to check this dose against the documented range.</div>';else{const x=pm/uf(q,kg),e=1e-6,t=sig(R[0])+' to '+sig(R[1])+' '+un(q);
+   if(x<R[0]*(1-e)||x>R[1]*(1+e))out+='<div class="msg r">Outside the documented range of '+t+'. This is '+sig(x)+' '+un(q)+'. Check the units and the dose.</div>';
+   else if(!small&&d.hi&&x>d.hi*(1+e))out+='<div class="msg y">Above '+d.hi+' '+un(q)+'. Our documents disagree on the limit, and the Medical Director has not set it. Call medical control.</div>';
+   else out+='<div class="ok">Documented range: '+t+(small?' (pediatric)':'')+'.'+(d.done?'':' Final limit pending the Medical Director.')+'</div>'}}}
+ ['dose','rate'].forEach(i=>$(i).classList.toggle('long',$(i).value.length>6));
+ $('note').innerHTML=out;
+ $('alsoBox').hidden=$('mathBox').hidden=!pm;if(!pm)return;
+ const L=[];mset().forEach(m=>['min','hr'].forEach(t=>[0,1].forEach(w=>{if(w&&!kg)return;const u={m,w,t};if(un(u)!==un(U))L.push('<b>'+sig(pm/uf(u,kg))+' '+un(u)+'</b>')})));$('also').innerHTML=L.join(' &nbsp;·&nbsp; ');
+ const s=[ci===99?'Bag: '+sig(num('amt'))+' '+$('au').value+' ÷ '+sig(num('vol'))+' mL = <b>'+sig(c)+' '+b+' per mL</b>':'Bag strength: <b>'+sig(c)+' '+b+' per mL</b>'],f=F[U.m],dv=pm/uf(U,kg);
+ if(src==='dose'){let v=ex;if(f!==1){s.push(sig(v)+' '+U.m+(f>1?' × '+sig(f):' ÷ '+sig(1/f))+' = <b>'+sig(v*f)+' '+b+'</b>');v*=f}if(U.w){s.push(sig(v)+' × '+sig(kg)+' kg = <b>'+sig(v*kg)+' '+b+' per '+(U.t==='hr'?'hour':'minute')+'</b>');v*=kg}if(U.t==='min'){s.push(sig(v)+' × 60 = <b>'+sig(v*60)+' '+b+' per hour</b>');v*=60}s.push(sig(v)+' ÷ '+sig(c)+' = <b>'+(Math.round(rate*10+1e-7)/10).toFixed(1)+' mL/hr</b>')}
+ else{let v=rate*c;s.push(sig(rate)+' mL/hr × '+sig(c)+' = <b>'+sig(v)+' '+b+' per hour</b>');if(U.t==='min'){v/=60;s.push('÷ 60 = <b>'+sig(v)+' '+b+' per minute</b>')}if(U.w){v/=kg;s.push('÷ '+sig(kg)+' kg = <b>'+sig(v)+' '+b+' per kg</b>')}if(f!==1)s.push((f>1?'÷ '+sig(f):'× '+sig(1/f))+' = <b>'+sig(dv)+' '+un(U)+'</b>')}
+ $('math').innerHTML=s.map(x=>'<li>'+x+'</li>').join('')}
+const wipe=()=>{src='';ex=0;tip='';$('dose').value='';$('rate').value=''};
+let i0=1;$('drug').innerHTML='<option value="0">Any other drug</option>'+G.map(g=>'<optgroup label="'+g[0]+'">'+g[1].map(d=>'<option value="'+(i0++)+'">'+d.n+'</option>').join('')+'</optgroup>').join('');
+$('drug').onchange=()=>{const d=dr();wipe();U=parse(d.d);ci=d.c.length?-1:99;$('amt').value=$('vol').value='';const b=base();$('au').innerHTML=(d.any?['mg','mcg','g','units','mEq']:b==='mcg'?['mg','mcg','g']:[b]).map(x=>'<option>'+x+'</option>').join('');segs();bags();draw()};
+$('au').onchange=()=>{if(FAM[$('au').value]!==base()){wipe();U.m=FAM[$('au').value]}segs();draw()};
+['amt','vol'].forEach(i=>$(i).oninput=()=>{tip='';draw()});
+$('kg').oninput=()=>{tip='';const k=num('kg');$('lb').value=k?String(Math.round(k*22.0462)/10):'';draw()};$('lb').oninput=()=>{tip='';const l=num('lb');$('kg').value=l?String(Math.round(l/.220462)/10):'';draw()};
+$('dose').oninput=()=>{src='dose';ex=num('dose');tip='';draw()};$('rate').oninput=()=>{src='rate';ex=num('rate');tip='';draw()};
+$('clr').onclick=()=>{$('drug').value=1;$('kg').value=$('lb').value='';$('drug').onchange()};$('drug').value=1;$('drug').onchange();
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
