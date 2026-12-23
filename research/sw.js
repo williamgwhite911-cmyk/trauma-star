@@ -1,5 +1,5 @@
 /* Research desk offline cache. Network first, own site only. Bump CACHE when files change. */
-var CACHE='research-20261223b';
+var CACHE='research-20261223c';
 var FILES=['./','./index.html','./style.css','./app.js','./manifest.webmanifest','./icons/icon-180.png','./icons/icon-192.png','./icons/icon-512.png','../v3/data.js','../v3/formulary.js'];
 self.addEventListener('install',function(e){self.skipWaiting();e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(FILES)}))});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.map(function(x){return x!==CACHE&&x.indexOf('research-')===0?caches.delete(x):null}))}).then(function(){return self.clients.claim()}))});

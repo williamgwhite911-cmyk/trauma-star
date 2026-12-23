@@ -3,7 +3,7 @@
    Two safety rules live in code, not in the AI: a claim is thrown out unless its quote is word for word in the source,
    and a citation is dropped unless it points at a source that passed. */
 (function(){'use strict';
-const VERSION='2026-12-23b';
+const VERSION='2026-12-23c';
 const $=s=>document.querySelector(s),view=$('#view');
 const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const arr=x=>Array.isArray(x)?x:[];
@@ -86,7 +86,8 @@ async function fetchArticles(ids){if(!ids.length)return[];const x=new DOMParser(
       pmc:tx(a,'PubmedData > ArticleIdList > ArticleId[IdType="pmc"]'),
       abstract:[...a.querySelectorAll('Article > Abstract > AbstractText')].map(e=>(e.getAttribute('Label')?e.getAttribute('Label')+': ':'')+e.textContent.replace(/\s+/g,' ').trim()).join('\n')}});
   return ids.map(i=>m[i]).filter(Boolean)}
-async function find(terms,filter,max){const ids=[];for(const t of terms){if(ids.length>=max)break;for(const i of await search('('+t+') '+filter,max))if(!ids.includes(i)&&ids.length<max)ids.push(i)}return fetchArticles(ids)}
+/* takes turns between the searches, so one narrow search cannot crowd out the others */
+async function find(terms,filter,max){const L=[],ids=[];for(const t of[...new Set(terms.filter(Boolean))])L.push(await search('('+t+') '+filter,max));for(let i=0;i<max;i++)for(const l of L)if(l[i]&&!ids.includes(l[i])&&ids.length<max)ids.push(l[i]);return fetchArticles(ids)}
 
 /* ---------- own files: V42 protocols, formulary, uploads ---------- */
 const STOP=new Set('a an and are as at be best by can do does during for from give given how i if in into is it of on or our should than that the their them there these this to use used using vs versus what when where which who why will with you your better patient patients treatment suspected flight'.split(' '));
@@ -134,18 +135,18 @@ async function own(plan){if(run.off.includes('files')){setSt('files','','Off');r
   setSt('files','done',points.length?points.length+(points.length===1?' match':' matches'):'Not covered');return{docs,points}}
 async function doWork(){const q=run.q,R=run;
   const plain=()=>{const w=words(q).slice(0,7);return{studies:[w.join(' AND '),w.join(' OR ')],guide:[w.slice(0,3).join(' AND '),w.slice(0,2).join(' AND ')],terms:w}};
-  let plan=plain();
+  let plan=plain();if(!R.ai)plan.studies=plan.studies.slice(0,1);
   if(R.ai){AG.forEach(a=>{if(!R.st[a[0]])R.st[a[0]]=['','Waiting']});R.note='Planning the search';paintRun();
-    const o=await step('plan',()=>askAI((R.prev?'This follows an earlier question: '+R.prev.q+'\nEarlier short answer: '+R.prev.short+'\n\n':'')+'Question: '+q+'\n\nPlan the search. "studies": two PubMed queries, the first specific, the second broader. "guide": two shorter PubMed queries naming only the condition and the treatment, because a guideline filter is added. Use simple words joined with AND and OR and brackets, with synonyms. "terms": 6 to 12 words or drug names, including abbreviations, to look up in an EMS protocol book.\nReply as {"studies":["",""],"guide":["",""],"terms":[""]}'));
-    const ok=x=>arr(x).map(str).filter(t=>t.trim()).slice(0,2);plan={studies:ok(o.studies).length?ok(o.studies):plan.studies,guide:ok(o.guide).length?ok(o.guide):plan.guide,terms:arr(o.terms).map(str).concat(plan.terms)};R.note=''}
-  const res=await Promise.allSettled([gather('studies',HUMAN,plan,12),gather('guide','AND '+GUIDE+' '+HUMAN,plan,8),own(plan)]);
+    const o=await step('plan',()=>askAI((R.prev?'This follows an earlier question: '+R.prev.q+'\nEarlier short answer: '+R.prev.short+'\n\n':'')+'Question: '+q+'\n\nPlan the search. "studies": two PubMed queries, the first specific, the second broader. "guide": two shorter PubMed queries naming only the condition and the treatment, because a guideline filter is added. Use simple words joined with AND and OR and brackets, with synonyms. Do not limit by study type or date. If the question is about care before or between hospitals, the first query covers that setting. "terms": 6 to 12 words or drug names, including abbreviations, to look up in an EMS protocol book.\nReply as {"studies":["",""],"guide":["",""],"terms":[""]}'));
+    const ok=x=>arr(x).map(str).filter(t=>t.trim()).slice(0,2);plan={studies:ok(o.studies).concat(plan.studies[0]),guide:ok(o.guide).length?ok(o.guide):plan.guide,terms:arr(o.terms).map(str).concat(plan.terms)};R.note=''}
+  const res=await Promise.allSettled([gather('studies',HUMAN,plan,15),gather('guide','AND '+GUIDE+' '+HUMAN,plan,8),own(plan)]);
   const bad=res.find(r=>r.status==='rejected');if(bad)throw bad.reason;
   const[S,G,O]=res.map(r=>r.value);
   const arts={},rank=[];S.arts.concat(G.arts).forEach(a=>{if(!arts[a.pmid])rank.push(a.pmid);arts[a.pmid]=a}); /* keep PubMed's best-match order */
   /* rule 1: the quote must be in the source */
   const claims=[],out=[];let n=0;
   S.finds.concat(G.finds).forEach(f=>{const a=f&&arts[f.pmid];if(!a||!f.claim)return;if(claims.some(c=>c.pmid===f.pmid&&norm(c.quote)===norm(f.quote)))return;
-    if(quoted(f.quote,a.title+' '+a.abstract))claims.push({id:'c'+(++n),pmid:f.pmid,claim:str(f.claim),quote:str(f.quote),design:str(f.design),n:str(f.n)});else out.push({pmid:f.pmid,claim:str(f.claim),why:'The quoted words are not in the source.'})});
+    if(quoted(f.quote,a.title+' '+a.abstract))claims.push({id:'c'+(++n),pmid:f.pmid,claim:str(f.claim),quote:str(f.quote),design:str(f.design),n:str(f.n).replace(/\s*(patients|participants|subjects).*$/i,'')});else out.push({pmid:f.pmid,claim:str(f.claim),why:'The quoted words are not in the source.'})});
   rank.map(i=>arts[i]).forEach(a=>{if(a.types.includes('Retracted Publication'))out.push({pmid:a.pmid,claim:'',why:'This paper was retracted.'})});
   let keep=claims,checked=false;
   if(R.off.includes('skeptic')||!R.ai)setSt('skeptic','',R.ai?'Off':'Needs an AI');
@@ -190,7 +191,7 @@ function paintRun(){const t=$('#team');if(!t)return;const busy=run&&run.busy;
   t.querySelectorAll('input').forEach(c=>c.onchange=()=>put('tsResearch.off.'+c.dataset.k,c.checked?'':'1'));
   $('#goB').disabled=!!busy;const es=engines();let m='';
   if(run&&run.err)m='<section class="card warn"><h3>The research stopped</h3><p>'+esc(run.err)+'</p><p>Finished steps are kept.</p><div class="row"><button class="main" id="again">Pick up where it stopped</button><button id="quit">Start over</button></div></section>';
-  else if(busy)m='<section class="card" role="status"><h3>'+esc(run.note||'Working on it')+'</h3><p class="soft">This usually takes a few minutes. Keep the app open.</p></section>';
+  else if(busy)m='<section class="card" role="status"><h3>'+esc(run.note||'Working on it')+'</h3><p class="soft">This usually takes about a minute. Keep the app open.</p></section>';
   else if(es.length)m='<section class="card '+(es.length>1||es[0]==='make'?'':'warn')+'"><div class="top"><h3>'+(es.length>1||es[0]==='make'?'Backup AI is ready':'No backup AI yet')+'</h3><a href="#setup">Change</a></div><p>'+(es[0]==='make'?'Claude does the work, through Make. If Claude fails, ChatGPT answers that step. Finished steps are kept, and the answer says who wrote it.':es.length>1?NAME[es[0]]+' does the work. If it stops or cannot be reached, '+NAME[es[1]]+' picks up from the last finished step, and the answer says so.':'Only '+NAME[es[0]]+' is set up. Add a second key in Setup so another AI can take over if it stops.')+'</p></section>';
   $('#msg').innerHTML=m;if($('#again')){$('#again').onclick=()=>{run.ai=run.ai||engines().length>0;work()};$('#quit').onclick=()=>{run=null;paintRun()}}}
 
@@ -207,7 +208,7 @@ async function vAnswer(id){const a=await one('answers',id);if(!a)return go('answ
      +'<section class="card"><h2>Where the sources disagree</h2>'+(w.disagree.length?'<ul>'+lines(a,w.disagree)+'</ul>':'<p class="soft">No disagreement found among the sources used here.</p>')+(w.gaps?'<p class="soft"><b>Not settled:</b> '+esc(w.gaps)+'</p>':'')+'</section>'
     :'<section class="card key"><h2>'+(a.ai?'No answer from these sources':'Search results')+'</h2><p>'+(a.ai?'Nothing found supports an answer. Try different words, or read the results below.':'Nothing has read these for you. Connect an AI in Setup to get a written answer.')+'</p></section>')
    +'<section class="card warn"><h2>Compared with your protocol</h2>'+(w&&w.same.length?'<h3>Same</h3><ul>'+lines(a,w.same)+'</ul>':'')+(w&&w.differs.length?'<h3>Different</h3><ul>'+lines(a,w.differs)+'</ul>':'')
-     +a.own.map(p=>'<div class="src" id="s-'+p.num+'"><b>'+p.num+'. '+(p.url?'<a href="'+esc(p.url)+'">'+esc(p.name)+'</a>':esc(p.name))+'</b><span>'+esc(p.point)+'</span><blockquote>'+esc(p.quote)+'</blockquote><span class="mute">'+esc(p.where)+'</span></div>').join('')
+     +[...new Set(a.own.map(p=>p.num))].map(n=>{const G=a.own.filter(x=>x.num===n),p=G[0];return'<div class="src" id="s-'+n+'"><b>'+n+'. '+(p.url?'<a href="'+esc(p.url)+'">'+esc(p.name)+'</a>':esc(p.name))+'</b><span class="mute">'+esc(p.where)+'</span>'+G.map(x=>'<span>'+esc(x.point)+'</span><blockquote>'+esc(x.quote)+'</blockquote>').join('')+'</div>'}).join('')
      +(!a.own.length?'<p>'+(a.ai?'Your protocols and files do not appear to cover this.':'These pages may cover it.')+'</p>':'')
      +(a.pages.length?'<details'+(a.ai?'':' open')+'><summary>'+(a.ai?'Other pages it looked at':'Protocol pages')+'</summary><ul>'+a.pages.map(p=>'<li>'+(p.url?'<a href="'+esc(p.url)+'">'+esc(p.name)+'</a>':esc(p.name))+' <span class="mute">'+esc(p.where)+'</span></li>').join('')+'</ul></details>':'')
      +'<p>Any protocol change goes to the Medical Director.</p></section></div><div class="col">'
