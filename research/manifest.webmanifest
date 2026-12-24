@@ -1,2 +1,2 @@
 {"name":"Research desk","short_name":"Research desk","description":"Clinical questions answered from PubMed and guidelines, checked against the MCFR protocols, and turned into teaching.","start_url":"./","scope":"./","display":"standalone","background_color":"#12333d","theme_color":"#12333d",
-"icons":[{"src":"icons/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icons/icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
+"icons":[{"src":"icons/site-192.png","sizes":"192x192","type":"image/png"},{"src":"icons/site-512.png","sizes":"512x512","type":"image/png"},{"src":"icons/site-mask-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}

@@ -3,7 +3,7 @@
    Two safety rules live in code, not in the AI: a claim is thrown out unless its quote is word for word in the source,
    and a citation is dropped unless it points at a source that passed. */
 (function(){'use strict';
-const VERSION='2026-12-23h';
+const VERSION='2026-12-23i';
 const $=s=>document.querySelector(s),view=$('#view');
 const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const arr=x=>Array.isArray(x)?x:[];
