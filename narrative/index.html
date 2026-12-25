@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Narrative">
+<meta name="theme-color" content="#0a2540"><meta name="robots" content="noindex">
+<title>Trauma Star Narrative</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" href="icons/icon-192.png">
+<style>
+:root{--bg:#eef2f6;--card:#fff;--ink:#13212f;--dim:#526475;--line:#ccd7e1;--navy:#0a2540;--pick:#0b5cad;--pickink:#fff;--ok:#1a7a45;--okbg:#e3f4ea;--warn:#8a5200;--warnbg:#fff2d9;--bad:#b3261e;--field:#fff;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0b141d;--card:#14212e;--ink:#eaf1f7;--dim:#9db0c1;--line:#2c4053;--navy:#071a2e;--pick:#5aa9f0;--pickink:#06182a;--ok:#5fd394;--okbg:#10301f;--warn:#ffc766;--warnbg:#352708;--bad:#ff8a80;--field:#0e1924;color-scheme:dark}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+header{background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header h1{font-size:20px;margin:0;flex:1 1 auto}
+header select,header button{background:#163a5f;color:#fff;border:1px solid #4d7298;border-radius:10px;font:600 16px/1.2 inherit;font-size:16px;padding:10px 12px;min-height:44px;max-width:260px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line)}
+nav button{flex:1 1 0;min-width:0;min-height:52px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;font-weight:700;padding:6px 4px}
+nav button[aria-current=true]{background:var(--pick);border-color:var(--pick);color:var(--pickink)}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;max-width:1240px;margin:0 auto;padding:14px 12px 90px}
+@media(min-width:1000px){main.two{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}main.two aside{position:sticky;top:80px;max-height:calc(100vh - 96px);overflow:auto;align-self:start}}
+@media(max-width:999px){main.two aside{display:none}}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 14px}
+h2{font-size:20px;margin:0 0 4px}h3{font-size:17px;margin:16px 0 4px}
+.hint{color:var(--dim);font-size:15px;margin:2px 0 8px}
+label.f{display:block;font-weight:650;font-size:15px;margin:12px 0 4px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:0 12px}.g.w{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+input,select.i,textarea{width:100%;font:inherit;font-size:17px;color:var(--ink);background:var(--field);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:48px}
+textarea{min-height:92px;resize:vertical;line-height:1.45}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid var(--pick);outline-offset:1px}
+.chips .b{max-width:100%}.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.g>div,.now input{min-width:0}
+.b{font:inherit;font-size:16px;font-weight:600;color:var(--ink);background:var(--field);border:2px solid var(--line);border-radius:12px;padding:9px 14px;min-height:48px;cursor:pointer;text-align:left}
+.b.on{background:var(--pick);border-color:var(--pick);color:var(--pickink)}
+.b.main{background:var(--pick);border-color:var(--pick);color:var(--pickink);font-weight:750}
+.step{display:flex;gap:10px;align-items:flex-start;width:100%;margin:8px 0}.step i{font-style:normal;flex:0 0 26px;height:26px;border:2px solid currentColor;border-radius:7px;display:grid;place-items:center;font-size:17px;line-height:1}
+.now{display:flex;gap:6px}.now button{flex:0 0 auto}
+.est{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:8px 12px;font-size:15px;margin:10px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.item{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0}
+.txt p{margin:0 0 12px;overflow-wrap:anywhere}.txt h4{font-size:14px;color:var(--dim);margin:14px 0 4px;font-weight:700}
+#out{min-height:52vh;font-size:17px;line-height:1.55}
+.list{margin:6px 0 0;padding-left:20px}.list li{margin:5px 0}
+.warn{background:var(--warnbg);border-radius:12px;padding:10px 14px;margin:10px 0}.good{background:var(--okbg);color:var(--ok);border-radius:12px;padding:10px 14px;font-weight:700}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:16px}td{border-bottom:1px solid var(--line);padding:7px 6px;vertical-align:top}td:first-child{color:var(--dim);width:42%}
+#say{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--navy);color:#fff;border:1px solid #4d7298;padding:12px 20px;border-radius:12px;font-weight:700;max-width:92vw;z-index:20}
+.jump{color:var(--pick);background:none;border:0;padding:0;font:inherit;text-decoration:underline;text-align:left;cursor:pointer}
+@media(max-width:480px){nav button{font-size:14px}section{padding:12px}}
+</style></head><body>
+<header><h1>Trauma Star Narrative</h1><select id="pick" aria-label="Chart"></select><button id="new" type="button">New chart</button></header>
+<nav id="nav"></nav>
+<main id="main"><div id="form"></div><aside><section><h2>Narrative so far</h2><div id="live" class="txt"></div></section></aside></main>
+<div id="say" role="status" hidden></div>
+<script>
+'use strict';
+const VERSION = '2026-12-25a';
+const $ = id => document.getElementById(id), esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ld = (k, d) => { try { return JSON.parse(localStorage.getItem('tsNarr.' + k)) || d; } catch (e) { return d; } };
+let saveBad = false; const sv = (k, v) => { try { localStorage.setItem('tsNarr.' + k, JSON.stringify(v)); saveBad = false; } catch (e) { if (!saveBad) say('This device is not saving. Copy your narrative before you close.'); saveBad = true; } };
+function say(t) { const s = $('say'); s.textContent = t; s.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => { s.hidden = true; }, 3500); }
+
+/* ---------- places: air miles are worked out from the map, road miles and minutes from OpenStreetMap routing ---------- */
+const FROM = { LKMC: ['Lower Keys Medical Center', 24.5815, -81.7421], FISH: ['Fishermen\u2019s Community Hospital', 24.7134, -81.0953], MAR: ['Mariners Hospital', 25.011, -80.516] };
+const SPOT = { SUG: ['Sugarloaf School', 24.66, -81.5285], BPK: ['St. Peter Church, Big Pine Key', 24.67, -81.35], BAH: ['Bahia Honda Bridge', 24.6565, -81.2865], COR: ['Coral Shores High School, Tavernier', 24.993, -80.5385], KLR: ['Key Largo Ranger Station', 25.082, -80.45], KLS: ['Key Largo School', 25.153, -80.3875] };
+const TO = { KEN: ['Kendall Regional Hospital', 25.734, -80.386], JS: ['Jackson South Medical Center', 25.574, -80.344], RYD: ['Jackson Memorial Hospital, Ryder Trauma Center', 25.7915, -80.2125], MSB: ['Mount Sinai Medical Center', 25.8134, -80.1405], BAP: ['Baptist Hospital of Miami', 25.688, -80.318], NCH: ['Nicklaus Children\u2019s Hospital', 25.744, -80.296], HOM: ['Homestead Hospital', 25.472, -80.46], MER: ['Mercy Hospital', 25.7402, -80.214] };
+const ROAD = { BAH: 'KEN:116/170 JS:105/157 RYD:128/188 MSB:134/198 BAP:117/172 NCH:119/175 HOM:94/144 MER:123/184', BPK: 'KEN:121/178 JS:110/165 RYD:133/196 MSB:139/206 BAP:122/179 NCH:124/183 HOM:99/152 MER:128/192', COR: 'KEN:62/89 JS:51/76 RYD:74/107 MSB:80/117 BAP:63/90 NCH:65/94 HOM:40/63 MER:69/103', FISH: 'KEN:103/152 JS:92/138 RYD:115/170 MSB:121/180 BAP:104/153 NCH:107/157 HOM:81/125 MER:110/165', KLR: 'KEN:53/75 JS:42/61 RYD:65/93 MSB:71/103 BAP:54/76 NCH:57/80 HOM:31/49 MER:61/88', KLS: 'KEN:47/66 JS:36/52 RYD:59/84 MSB:65/94 BAP:48/67 NCH:50/70 HOM:25/39 MER:54/79', LKMC: 'KEN:147/221 JS:136/207 RYD:159/239 MSB:165/249 BAP:148/222 NCH:151/226 HOM:125/195 MER:155/235', MAR: 'KEN:60/85 JS:49/72 RYD:72/103 MSB:78/113 BAP:61/87 NCH:63/90 HOM:38/59 MER:67/99', SUG: 'KEN:133/200 JS:122/186 RYD:145/218 MSB:151/228 BAP:134/201 NCH:136/204 HOM:111/173 MER:140/213' };
+const MPH = 161;   // 140 knots in miles per hour
+function route(a, b) {
+  const own = ld('routes', {})[a + '>' + b]; if (own) return Object.assign({ own: true }, own);
+  const p = FROM[a] || SPOT[a], q = TO[b]; if (!p || !q) return null;
+  const r = Math.PI / 180, x = Math.sin((q[1] - p[1]) * r / 2) ** 2 + Math.cos(p[1] * r) * Math.cos(q[1] * r) * Math.sin((q[2] - p[2]) * r / 2) ** 2, air = 2 * 3958.8 * Math.asin(Math.sqrt(x));
+  const m = (' ' + ROAD[a]).match(new RegExp(' ' + b + ':(\\d+)/(\\d+)'));
+  return { air: Math.round(air), fmin: Math.round(air / MPH * 60), road: +m[1], dh: Math.floor(m[2] / 60), dm: m[2] % 60 };
+}
+
+/* ---------- what each diagnosis brings up. Nothing here is written until it is tapped ---------- */
+const DX = {
+  stroke: { n: 'Stroke (ischemic) or TIA', time: 'Acute stroke is time-sensitive, and delay to specialist care raises the risk of permanent disability or death.', svc: ['neurology and interventional stroke care', 'neurocritical care'], risk: ['worsening neurological deficits', 'hemorrhagic conversion', 'loss of airway protection', 'seizure'], watch: ['worsening weakness', 'facial droop', 'speech changes', 'changes in level of consciousness', 'worsening headache', 'seizure activity', 'blood pressure changes'], ask: [['lkw', 'Last known well (time)', 'Last known well was {}.'], ['nihss', 'Stroke score (NIHSS, FAST-ED, Cincinnati)', 'Stroke scoring: {}.'], ['lytic', 'TNK decision, time and who made it', '']], re: ['Speech was clear', 'Facial symmetry was unchanged', 'Arm and leg strength was unchanged', 'Pupils were equal and reactive'] },
+  ich: { n: 'Brain bleed (not from trauma)', time: 'Bleeding in the brain can expand quickly, and delay to neurosurgical care raises the risk of herniation, permanent disability or death.', svc: ['neurosurgery', 'neurocritical care'], risk: ['expansion of the bleed', 'rising intracranial pressure and herniation', 'loss of airway protection', 'seizure'], watch: ['changes in level of consciousness', 'pupil changes', 'signs of herniation', 'worsening headache', 'vomiting', 'seizure activity', 'blood pressure changes'], ask: [['lkw', 'Last known well (time)', 'Last known well was {}.'], ['ct', 'CT result', ''], ['thin', 'Blood thinners and reversal', '']], re: ['Pupils were equal and reactive', 'There were no signs of herniation', 'Level of consciousness was unchanged'] },
+  tbi: { n: 'Head injury', time: 'Bleeding or swelling after a head injury can worsen quickly, and delay to neurosurgical care raises the risk of herniation, permanent disability or death.', svc: ['trauma surgery', 'neurosurgery'], risk: ['rising intracranial pressure and herniation', 'loss of airway protection', 'seizure', 'low blood pressure or low oxygen worsening the injury'], watch: ['changes in level of consciousness', 'pupil changes', 'signs of herniation', 'vomiting', 'seizure activity', 'low oxygen or low blood pressure'], ask: [['inj', 'Time of injury and who gave it', 'Time of injury was {}.'], ['loc', 'Loss of consciousness, memory loss', ''], ['thin', 'Blood thinners', ''], ['alert', 'Trauma alert criteria met', 'Trauma alert criteria met: {}.']], re: ['Pupils were equal and reactive', 'There were no signs of herniation', 'Level of consciousness was unchanged', 'The cervical collar remained in place'] },
+  trauma: { n: 'Trauma', time: 'Serious injury with possible internal bleeding needs rapid surgical evaluation, and delay raises the risk of death.', svc: ['trauma surgery', 'orthopedic surgery', 'neurosurgery'], risk: ['hidden bleeding and shock', 'tension pneumothorax', 'worsening pain', 'loss of airway protection'], watch: ['signs of bleeding or shock', 'breathing changes', 'changes in level of consciousness', 'pain', 'circulation, movement and feeling in injured limbs'], ask: [['inj', 'Time of injury and who gave it', 'Time of injury was {}.'], ['moi', 'Mechanism of injury', ''], ['alert', 'Trauma alert criteria met', 'Trauma alert criteria met: {}.']], re: ['There was no new bleeding', 'Distal pulses, movement and feeling were intact', 'Breath sounds were equal', 'Pain was reassessed'] },
+  stemi: { n: 'STEMI or heart attack', time: 'Heart muscle continues to be lost until blood flow is restored, so time to the cardiac catheterization lab is critical.', svc: ['cardiac catheterization', 'interventional cardiology', 'cardiothoracic surgery'], risk: ['lethal heart rhythms', 'cardiogenic shock', 'cardiac arrest'], watch: ['heart rhythm changes', 'chest pain', 'signs of shock', 'breathing changes'], ask: [['onset', 'Symptom onset (time)', 'Symptoms began at {}.'], ['ekg', '12-lead findings and time', '']], re: ['Chest pain was unchanged', 'The patient was free of chest pain', 'There were no new rhythm changes'] },
+  rhythm: { n: 'Heart rhythm or heart failure', time: 'The patient\u2019s heart condition could worsen suddenly and needs prompt cardiology care.', svc: ['cardiology', 'electrophysiology', 'cardiac critical care'], risk: ['lethal heart rhythms', 'low blood pressure', 'worsening breathing', 'cardiac arrest'], watch: ['heart rhythm changes', 'low blood pressure', 'breathing changes', 'chest pain'], ask: [['ekg', '12-lead findings and time', '']], re: ['There were no new rhythm changes', 'Breathing was unlabored', 'The patient denied chest pain'] },
+  aorta: { n: 'Aortic emergency', time: 'An aortic emergency can rupture without warning, and survival depends on rapid surgical care.', svc: ['vascular surgery', 'cardiothoracic surgery'], risk: ['rupture', 'shock', 'loss of blood flow to organs or limbs'], watch: ['heart rate and blood pressure against ordered targets', 'pain', 'pulse differences', 'changes in level of consciousness'], ask: [['ct', 'CT result', ''], ['goal', 'Heart rate and blood pressure targets', 'Ordered targets: {}.']], re: ['Pain was reassessed', 'Pulses were equal', 'Heart rate and blood pressure stayed within the ordered targets'] },
+  resp: { n: 'Breathing failure', time: 'Breathing failure can progress to arrest and needs critical care without delay.', svc: ['pulmonary and critical care', 'intensive care with ventilator support'], risk: ['worsening oxygen levels', 'loss of the airway', 'cardiac arrest'], watch: ['work of breathing', 'oxygen level', 'end-tidal CO2', 'level of consciousness'], ask: [['gas', 'Blood gas and time', '']], re: ['Work of breathing was unchanged', 'Breath sounds were equal', 'Oxygen level stayed at goal'] },
+  sepsis: { n: 'Sepsis or shock', time: 'Shock can progress quickly to organ failure, and delay to critical care raises the risk of death.', svc: ['intensive care', 'surgical source control'], risk: ['worsening shock', 'organ failure', 'breathing failure'], watch: ['blood pressure and perfusion', 'mental status', 'breathing changes', 'response to fluids and vasopressors'], ask: [['lact', 'Lactate and time', ''], ['abx', 'Antibiotics given and time', '']], re: ['Skin was warm with normal capillary refill', 'Mental status was unchanged', 'Blood pressure stayed at goal'] },
+  gi: { n: 'GI bleed', time: 'Active bleeding can lead quickly to shock, and delay to definitive control raises the risk of death.', svc: ['gastroenterology with emergency endoscopy', 'interventional radiology'], risk: ['continued bleeding', 'hemorrhagic shock', 'loss of airway protection from vomiting'], watch: ['new bleeding', 'signs of shock', 'mental status', 'transfusion reaction'], ask: [['hgb', 'Hemoglobin and time', ''], ['thin', 'Blood thinners and reversal', '']], re: ['There was no new bleeding', 'Skin was warm with normal capillary refill', 'There was no sign of a transfusion reaction'] },
+  seiz: { n: 'Seizure', time: 'Repeated or prolonged seizures can cause permanent brain injury and need specialist care without delay.', svc: ['neurology with continuous EEG', 'neurocritical care'], risk: ['another seizure', 'loss of airway protection', 'breathing failure'], watch: ['seizure activity', 'level of consciousness', 'airway and breathing', 'blood glucose'], ask: [['last', 'Last seizure, length and treatment', '']], re: ['There was no seizure activity', 'Level of consciousness was unchanged', 'The airway remained clear'] },
+  ob: { n: 'Pregnancy or labor', time: 'The condition threatens both mother and baby and needs obstetric and newborn specialists without delay.', svc: ['high-risk obstetrics', 'neonatal intensive care'], risk: ['progressing labor', 'bleeding', 'seizure', 'fetal distress'], watch: ['contractions', 'vaginal bleeding or fluid', 'fetal movement', 'headache and vision changes', 'seizure activity', 'fetal heart tones'], ask: [['ga', 'Weeks, gravida and para', 'Pregnancy: {}.'], ['cx', 'Cervical exam and time', ''], ['fht', 'Fetal heart tones and time', 'Fetal heart tones: {}.']], re: ['Contractions were unchanged', 'There was no vaginal bleeding', 'Fetal movement was reported', 'The patient was positioned on the left side'] },
+  burn: { n: 'Burn', time: 'A major burn needs specialized burn care, airway protection and fluid treatment without delay.', svc: ['burn center care'], risk: ['airway swelling', 'fluid loss and shock', 'low body temperature'], watch: ['airway swelling or voice changes', 'pain', 'urine output', 'body temperature'], ask: [['tbsa', 'Burn size, depth and time', 'Burn size and depth: {}.']], re: ['The airway was clear with no voice change', 'Pain was reassessed', 'The patient was kept warm'] },
+  dive: { n: 'Diving injury', time: 'Decompression illness can cause permanent injury and needs hyperbaric treatment without delay.', svc: ['hyperbaric chamber treatment'], risk: ['worsening neurological symptoms', 'breathing failure', 'symptoms worsening at higher altitude'], watch: ['neurological changes', 'breathing changes', 'pain', 'altitude kept as low as safely possible'], ask: [['prof', 'Dive depth, time and surfacing', 'Dive profile: {}.'], ['onset', 'Symptom onset (time)', 'Symptoms began at {}.']], re: ['Neurological status was unchanged', 'High-flow oxygen was continued', 'Pain was reassessed'] },
+  other: { n: 'Other', time: 'The patient\u2019s condition is time-sensitive, and delay raises the risk of further harm.', svc: [], risk: ['sudden worsening'], watch: ['changes in level of consciousness', 'breathing changes', 'heart rhythm changes', 'pain'], ask: [], re: ['The patient\u2019s condition was unchanged', 'Pain was reassessed'] }
+};
+const BODY = [
+  ['neuro', 'Brain and nerves', 'The patient was alert and oriented to person, place, time and event, with clear speech and equal strength in all extremities.'],
+  ['heent', 'Head, eyes, face, neck', 'The head and face showed no injury or droop. Pupils were equal, round and reactive to light. The neck was nontender with the trachea midline.'],
+  ['chest', 'Chest and breathing', 'Breathing was unlabored with equal chest rise, and breath sounds were clear on both sides.'],
+  ['heart', 'Heart and circulation', 'Heart sounds were normal. Radial pulses were strong and equal, with capillary refill under 2 seconds.'],
+  ['abd', 'Abdomen', 'The abdomen was soft, nontender and nondistended.'],
+  ['pelvis', 'Pelvis and urinary', 'The pelvis was stable and nontender.'],
+  ['ext', 'Arms and legs', 'The arms and legs showed no injury or swelling, with pulses, movement and feeling intact.'],
+  ['back', 'Back', 'The back showed no injury and was nontender.'],
+  ['skin', 'Skin', 'The skin was warm, dry and normal in color.']];
+const STEPS = {
+  move: ['Moved to the flight stretcher', f => 'The patient was moved from the ' + (f.mfrom || (f.type === 'scene' ? 'ambulance stretcher' : 'hospital bed')) + ' to the flight stretcher using ' + (f.mwith || 'a Mega Mover') + '.'],
+  briefpt: ['Patient briefed on the flight', () => 'The patient was briefed on the flight and on how to alert the flight team to any new symptoms.'],
+  ears: ['Hearing protection on the patient', () => 'Hearing protection was applied to the patient.'],
+  brief: ['Loading helpers briefed', f => (f.type === 'scene' ? 'Fire rescue' : 'Hospital') + ' personnel helping to load the patient were briefed on aircraft safety and ' + (f.hot === 'no' ? 'loading' : 'hot loading') + ' procedures.'],
+  load: ['Loaded into the helicopter', f => 'The patient was ' + (f.hot === 'no' ? 'loaded with the rotors stopped.' : 'hot loaded without incident.')],
+  lock: ['Stretcher locked and patient secured', () => 'The flight stretcher was secured in the aircraft\u2019s locking mechanism, and the patient was secured with all straps.'],
+  mon: ['Cardiac monitor and pulse oximeter on', f => 'The cardiac monitor and pulse oximeter were attached' + (f.rhythm ? ', showing ' + low(f.rhythm) : '') + '.']
+};
+const MORE = { offload: ['Hot offload with hospital staff', f => 'A hot offload was performed with help from ' + (toName(f) || 'receiving hospital') + ' personnel.'], coldoff: ['Offloaded with rotors stopped', () => 'The patient was offloaded with the rotors stopped.'], noq: ['No questions or concerns at handover', () => 'No questions or concerns were voiced at handover.'], paper: ['Records and belongings handed over', () => 'The patient\u2019s records and belongings were handed over.'] };
+
+/* ---------- charts kept on this device only ---------- */
+const blank = () => ({ id: Date.now().toString(36), at: Date.now(), f: { type: 'ift' }, done: {}, pick: {}, re: [], tx: [], est: {}, text: null });
+let charts = ld('charts', []), cur = ld('cur', ''), tab = 1; if (!charts.length) charts = [blank()]; let c = charts.find(x => x.id === cur) || charts[0];
+function save() { sv('charts', charts); sv('cur', c.id); }
+
+/* ---------- writing helpers ---------- */
+const cl = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim(), low = s => { s = cl(s).replace(/[.]+$/, ''); return /^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s; };
+const sent = s => { s = cl(s); if (!s) return ''; s = s[0].toUpperCase() + s.slice(1); return /[.!?]$/.test(s) ? s : s + '.'; };
+const lead = (p, s) => { s = cl(s); return !s ? '' : /[.!?]\s+\S/.test(s) ? sent(s) : p + s.replace(/[.]+$/, '') + '.'; };
+const doc = s => { s = cl(s).replace(/[.,]+$/, ''); return !s ? '' : /^dr\b/i.test(s) ? s.replace(/^dr\.?\s*/i, 'Dr. ') : /\b(MD|DO|PA|ARNP|NP|APRN)\b/i.test(s) && !/\b(MD|DO)\b/i.test(s) ? s : 'Dr. ' + s; };
+const mid = s => /,/.test(s) ? s + ',' : s;   // 'Jordan Lee, RN, gave'
+const and = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + (a.length > 2 ? ' and ' : ' and ') + a[a.length - 1];
+const an = n => /^(8|11|18|8\d)$/.test(String(n)) ? 'an ' : 'a ';
+const mins = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; }, gap = (a, b) => { a = mins(a); b = mins(b); return a == null || b == null ? null : (b - a + 1440) % 1440; };
+const hm = m => { const h = Math.floor(m / 60), n = m % 60; return (h ? h + ' hour' + (h > 1 ? 's' : '') : '') + (h && n ? ' ' : '') + (n || !h ? n + ' minute' + (n === 1 ? '' : 's') : ''); };
+const fromName = f => f.type === 'scene' ? (f.spot === 'x' ? cl(f.spotx) : (SPOT[f.spot] || [''])[0]) : f.from === 'x' ? cl(f.fromx) : (FROM[f.from] || [''])[0];
+const toName = f => f.to === 'x' ? cl(f.tox) : (TO[f.to] || [''])[0];
+const picks = k => Object.keys(c.pick).filter(x => x.indexOf(k + '|') === 0 && c.pick[x]).map(x => x.slice(k.length + 1));
+function flightMin() { const g = gap(c.f.lift, c.f.land); return g != null && g > 0 && g < 300 ? g : +c.f.fmin || null; }
+const driveMin = () => { const f = c.f, m = (+f.dh || 0) * 60 + (+f.dm || 0); return m || null; };
+
+/* ---------- the narrative: only what was entered or tapped is ever written ---------- */
+function build() {
+  const f = c.f, d = DX[f.dx], P = [[], [], []], add = (n, parts) => { const t = parts.filter(Boolean).join(' '); if (t) P[n].push(t); };
+  const scene = f.type === 'scene', base = f.base ? 'Trauma Star ' + f.base : 'Trauma Star', from = fromName(f), to = toName(f);
+  const who = (f.age ? an(f.age) + f.age + '-' + (f.ageu || 'year') + '-old ' : 'a ') + (f.sex ? f.sex : 'patient') + (f.kg ? ' weighing ' + f.kg + ' kg' : ''), dx = cl(f.diag) ? ' with ' + low(f.diag) + (to ? ',' : '') : '';
+  const fl = flightMin(), dr = driveMin(), al = picks('alert');
+  const first = [];
+  if (scene) first.push(base + ' was requested' + (cl(f.unit) ? ' by ' + cl(f.unit) : '') + (from ? ' to respond to the ' + from + ' helispot' : ' to respond to a scene') + ' for the air transport of ' + who + dx + (to ? ' to ' + to : '') + '.');
+  else first.push(base + ' was requested' + (from ? ' by ' + from + (cl(f.dept) ? ', ' + cl(f.dept) + ',' : '') : '') + ' for the interfacility critical care transport of ' + who + dx + (to ? ' to ' + to + (cl(f.todept) ? ', ' + cl(f.todept) : '') : '') + '.');
+  if (al.length) first.push('The patient was transported as a ' + and(al) + '.');
+  if (!scene && doc(f.sendmd)) first.push(mid(doc(f.sendmd)) + ' was the sending physician.');
+  if (doc(f.recmd)) first.push(mid(doc(f.recmd)) + (f.acc ? ' accepted the patient at ' + f.acc + '.' : ' was the receiving physician.'));
+  if (cl(f.rep)) first.push(mid(cl(f.rep).replace(/[.]+$/, '')) + ' gave the handover report to the flight team.');
+  if (f.air || fl) first.push(f.air ? 'The air distance was approximately ' + f.air + ' miles' + (fl ? ', with a flight time of ' + fl + ' minutes' : '') + '.' : 'The flight time was ' + fl + ' minutes.');
+  if (f.road || dr) first.push(f.road ? 'The road distance was approximately ' + f.road + ' miles' + (dr ? ', with an estimated drive time of ' + hm(dr) : '') + '.' : 'The estimated drive time was ' + hm(dr) + '.');
+  if (f.air || fl || cl(f.rep) || from || to || f.age) add(0, first);
+  const why = [], risk = picks('risk'), svc = picks('svc');
+  if (c.done.wtime && d) why.push(d.time);
+  if (svc.length || cl(f.svcx)) { const l = svc.concat(cl(f.svcx) ? [low(f.svcx)] : []); why.push('The patient needed ' + and(l) + ', which ' + (l.length > 1 ? 'were' : 'was') + ' not available ' + (scene ? 'at the closest hospital' : 'at ' + (from || 'the sending hospital')) + '.'); }
+  if (risk.length) why.push('During a long ground transport the patient would have been at risk for ' + and(risk) + '.');
+  if (c.done.wcare) why.push('The patient needed critical care monitoring and treatment throughout transport.');
+  if (c.done.wsave && fl && dr > fl) why.push('Air transport shortened the time to that care by approximately ' + hm(dr - fl) + '.');
+  if (c.done.wmd && !scene) why.push((mid(doc(f.sendmd)) || 'The sending physician') + ' determined that air transport was medically necessary.');
+  if (cl(f.whyx)) why.push(sent(f.whyx));
+  if (why.length) add(0, ['The patient was transported by air rather than by ground because of the urgency of the condition.'].filter(() => c.done.wtime).concat(why));
+  const asks = d ? d.ask.map(a => { const v = cl(f['q_' + a[0]]); return !v ? '' : a[2] ? a[2].replace('{}', v.replace(/[.]+$/, '')) : sent(v); }) : [];
+  add(0, [sent(f.events)].concat(asks));
+  add(0, [lead('Past medical history included ', f.hx), lead('Home medications included ', f.meds), f.nka === 'none' ? 'The patient had no known allergies.' : f.nka === 'unk' ? 'Allergies could not be obtained.' : lead('Reported allergies: ', f.allergy)]);
+  add(0, [sent(f.results), lead('Treatment before the flight team arrived included ', f.pre)]);
+  const g = ['ge', 'gv', 'gm'].map(k => +f[k] || 0), exam = BODY.map(b => sent(f['b_' + b[0]]));
+  const ex = [g.every(Boolean) ? 'The Glasgow Coma Scale score was ' + (g[0] + g[1] + g[2]) + ' (eyes ' + g[0] + ', verbal ' + g[1] + ', motor ' + g[2] + ').' : ''].concat(exam, [f.pain !== undefined && f.pain !== '' ? 'Pain was rated ' + f.pain + ' out of 10' + (cl(f.painw) ? ', ' + low(f.painw) : '') + '.' : '']);
+  if (ex.some(Boolean)) add(0, ['The flight team completed a head-to-toe assessment.'].concat(ex));
+  add(0, [sent(f.airway), lead('Vascular access: ', f.lines), lead('Infusions moved to the flight pump: ', f.drips)]);
+  add(0, Object.keys(STEPS).map(k => c.done[k] ? STEPS[k][1](f) : ''));
+  const w = picks('watch').concat(cl(f.watchx) ? [low(f.watchx)] : []);
+  add(1, [f.lift ? 'The aircraft departed at ' + f.lift + '.' : '', w.length ? 'During the flight the patient was monitored for ' + and(w) + '.' : '']);
+  c.re.forEach(r => add(1, [(r.t || cl(r.x) || (r.k || []).length) ? (r.t ? 'At ' + r.t + ' the patient was reassessed.' : 'The patient was reassessed.') : ''].concat((r.k || []).map(sent), [sent(r.x), r.s ? 'The patient\u2019s condition was ' + r.s + '.' : ''])));
+  add(1, c.tx.filter(t => cl(t.x)).map(t => (t.t ? 'At ' + t.t + ': ' : '') + sent(t.x)).concat([]));
+  const rd = [f.alt ? 'cruising altitude was ' + Number(f.alt).toLocaleString('en-US') + ' feet' : '', f.cab ? 'cabin temperature was ' + f.cab + '\u00b0F' : '', f.temp ? 'patient temperature was ' + f.temp + '\u00b0' + (f.tempu || 'F') : '', f.bg ? 'blood glucose was ' + f.bg + ' mg/dL' + (f.bgt ? ' at ' + f.bgt : '') : ''].filter(Boolean);
+  if (rd.length) add(1, [sent('during the flight, ' + and(rd))]);
+  if (c.done.radio) { const s = picks('rad'); add(1, [(f.radt ? 'At ' + f.radt + ', ' : '') + (f.radm ? (f.radt ? 'about ' : 'About ') + f.radm + ' minutes before arrival, ' : '') + 'the flight team contacted ' + (to || 'the receiving hospital') + ' by radio' + (s.length ? ' and reported ' + and(s) : '') + '.'].map(x => x[0].toUpperCase() + x.slice(1))); }
+  const st = k => c.done[k] ? MORE[k][1](f) : '';
+  add(2, [f.land ? 'The aircraft landed at ' + (to || 'the receiving hospital') + ' at ' + f.land + '.' : '', st('offload'), st('coldoff')]);
+  const rn = cl(f.rn).replace(/[.]+$/, ''), md = doc(f.rmd), hand = [rn, md].filter(Boolean);
+  add(2, [hand.length ? 'The flight team gave a full handover report to ' + (hand.length > 1 ? mid(hand[0]) + ' and ' + (cl(f.unit2) ? mid(hand[1]) : hand[1]) : cl(f.unit2) ? mid(hand[0]) : hand[0]) + (cl(f.unit2) ? ' in the ' + cl(f.unit2) : '') + '.' : '', f.tt ? 'Care was transferred at ' + f.tt + '.' : '', f.endc ? 'The patient\u2019s condition at transfer was ' + f.endc + '.' : '', cl(f.endx) ? sent(f.endx) : '', st('paper'), st('noq')]);
+  return P;
+}
+const full = () => build().map(p => p.join('\n\n')).filter(Boolean).join('\n\n');
+
+/* ---------- checks taken from chart reviews ---------- */
+function checks() {
+  const f = c.f, miss = [], warn = [], scene = f.type === 'scene', d = DX[f.dx], need = (ok, t, tb) => { if (!ok) miss.push([t, tb]); }, T = full(), pre = [f.pre, f.drips].concat(c.tx.map(x => x.x)).join(' ');
+  need(f.base, 'Base (North or South)', 1); need(f.age, 'Age', 1); need(f.kg, 'Weight', 1); need(cl(f.diag), 'Diagnosis or complaint', 1); need(fromName(f), scene ? 'Helispot' : 'Sending hospital', 1); need(toName(f), 'Receiving hospital', 1);
+  if (!scene) { need(cl(f.sendmd), 'Sending physician', 1); need(cl(f.recmd), 'Receiving physician', 1); } need(cl(f.rep), scene ? 'Paramedic who gave report' : 'Nurse who gave report', 1);
+  need(f.air && flightMin(), 'Air miles and flight time', 1); need(f.road && driveMin(), 'Road miles and drive time', 1); need(c.done.wtime || picks('svc').length || cl(f.svcx) || cl(f.whyx), 'Why air instead of ground', 1);
+  need(cl(f.events), 'Events leading to the situation', 1); need(f.nka || cl(f.allergy), 'Allergies', 1); need(['ge', 'gv', 'gm'].every(k => f[k]), 'Glasgow Coma Scale', 1); const nb = BODY.filter(b => !cl(f['b_' + b[0]])).map(b => b[1].toLowerCase()); need(!nb.length, 'Head to toe: ' + nb.join(', '), 1);
+  Object.keys(STEPS).forEach(k => need(c.done[k], STEPS[k][0], 1));
+  need(picks('watch').length || cl(f.watchx), 'What you monitored for', 2); need(c.re.some(r => cl(r.x) || (r.k || []).length), 'Reassessment in flight', 2); need(f.bg, 'Blood glucose in flight', 2); need(f.alt, 'Altitude', 2); need(f.cab, 'Cabin temperature', 2); need(f.temp, 'Patient temperature', 2); need(c.done.radio, 'Radio report', 2);
+  need(f.lift && f.land, 'Lift-off and landing times', f.lift ? 3 : 2); need(c.done.offload || c.done.coldoff, 'Offload', 3); need(cl(f.rn) || cl(f.rmd), 'Who took handover', 3); need(f.tt, 'Time care was transferred', 3); need(f.endc, 'Condition at transfer', 3);
+  if (Object.keys(c.est).some(k => c.est[k])) warn.push('Miles or drive time are still map estimates. Check them in Part 1.');
+  const act = gap(f.lift, f.land); if (act != null && (act === 0 || act >= 300)) warn.push('Lift-off and landing times don\u2019t make sense together.');
+  if (f.land && f.tt && gap(f.land, f.tt) > 180) warn.push('Transfer time is before landing or more than 3 hours after it.');
+  if (c.done.radio && f.radt && f.land) { const r = gap(f.radt, f.land); if (r > 40 || r === 0) warn.push('Radio report time doesn\u2019t fit the landing time.'); else if (f.radm && Math.abs(r - f.radm) > 4) warn.push('You wrote about ' + f.radm + ' minutes out, but the times are ' + r + ' minutes apart.'); }
+  if (f.acc && f.lift && gap(f.acc, f.lift) > 720) warn.push('The accepted time is after lift-off.');
+  c.re.concat(c.tx).forEach(r => { if (r.t && f.lift && f.land && act < 300 && gap(f.lift, r.t) > act) warn.push('An in-flight entry at ' + r.t + ' is outside the flight times.'); });
+  const body = BODY.map(b => cl(f['b_' + b[0]])).join(' ');
+  if (cl(f.b_neuro) === BODY[0][2] && (/weak|drift|unable to move|paraly|numb|droop|slurred|confus/i.test(f.b_ext + ' ' + f.b_heent) || (+f.gv && +f.gv < 5) || (+f.gm && +f.gm < 6))) warn.push('Brain and nerves is marked normal, but another finding or the GCS says otherwise.');
+  if (cl(f.b_ext) === BODY[6][2] && /weak|drift|unable to move|paraly/i.test(f.b_neuro + ' ' + f.events)) warn.push('Arms and legs is marked normal, but weakness is described elsewhere.');
+  if (+f.gv >= 4 && /nonverbal|not (speaking|responding|verbal)|unresponsive|intubated/i.test(body + ' ' + (f.airway || ''))) warn.push('The verbal GCS score doesn\u2019t fit a patient who isn\u2019t speaking.');
+  if (String(f.pain) === '0' && /headache|pain|tender/i.test((f.events || '') + ' ' + body.replace(/nontender/gi, ''))) warn.push('Pain is 0, but pain, headache or tenderness is described.');
+  if (/aphagia/i.test(T)) warn.push('\u201cAphagia\u201d means unable to swallow. Aphasia means trouble with speech.');
+  if (/clopidogrel|plavix/i.test(pre) && /(clopidogrel|plavix)[^.;]{0,30}\bIV\b/i.test(pre)) warn.push('Clopidogrel is written as IV. It is given by mouth.');
+  if (/hypertonic|\b3 ?% ?(saline|nacl)|23\.4/i.test(pre) && !/herniat|postur|unequal|dilated|blown|cushing/i.test(T.replace(/no signs of herniation|signs of herniation|herniation, permanent/gi, ''))) warn.push('Hypertonic saline is charted, but no herniation signs are described.');
+  if (/\bTXA\b|tranexamic/i.test(pre) && !cl(f.q_inj)) warn.push('TXA is charted. Add the time of injury and who gave it.');
+  if (/whole blood|LTOWB|PRBC|packed (red )?cells|blood transfus/i.test(pre) && !/unit (number|no\.?|#)|#\s?W?\d|W\d{6,}/i.test(pre)) warn.push('Blood is charted without the unit number.');
+  if (f.bg && (+f.bg < 70 || +f.bg > 180)) warn.push('Blood glucose is ' + f.bg + '. Chart what was done about it.');
+  if (f.temp) { const t = (f.tempu || 'F') === 'F' ? (+f.temp - 32) / 1.8 : +f.temp; if (t < 30 || t > 43) warn.push('Patient temperature looks wrong for \u00b0' + (f.tempu || 'F') + '.'); else if (t < 36 || t > 38) warn.push('Patient temperature is outside 36 to 38\u00b0C. Chart what was done about it.'); }
+  if (/\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/.test(T)) warn.push('There is a date in the text. You usually leave dates out.');
+  return { miss, warn };
+}
+
+/* ---------- form pieces ---------- */
+const inp = (id, label, o) => { o = o || {}; const v = c.f[id] == null ? '' : c.f[id], t = o.type || 'text';
+  return '<div><label class="f" for="f_' + id + '">' + label + '</label>' + (t === 'area' ? '<textarea id="f_' + id + '" data-f="' + id + '" placeholder="' + esc(o.ph || '') + '" rows="' + (o.rows || 3) + '">' + esc(v) + '</textarea>' :
+    t === 'time' ? '<div class="now"><input id="f_' + id + '" data-f="' + id + '" type="time" value="' + esc(v) + '"><button type="button" class="b" data-now="' + id + '">Now</button></div>' :
+    '<input id="f_' + id + '" data-f="' + id + '" type="' + (t === 'num' ? 'number' : 'text') + '"' + (t === 'num' ? ' inputmode="decimal" step="any" min="0"' : '') + ' placeholder="' + esc(o.ph || '') + '" value="' + esc(v) + '" autocomplete="off">') + '</div>'; };
+const sel = (id, label, opts) => '<div><label class="f" for="f_' + id + '">' + label + '</label><select class="i" id="f_' + id + '" data-f="' + id + '" data-r="1"><option value="">Choose</option>' + opts.map(o => '<option value="' + esc(o[0]) + '"' + (String(c.f[id] == null ? '' : c.f[id]) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select></div>';
+const seg = (id, label, opts) => '<div class="f" style="font-weight:650;font-size:15px;margin:12px 0 0">' + label + '</div><div class="chips" role="group" aria-label="' + esc(label) + '">' + opts.map(o => '<button type="button" class="b' + (c.f[id] === o[0] ? ' on' : '') + '" aria-pressed="' + (c.f[id] === o[0]) + '" data-seg="' + id + '" data-v="' + esc(o[0]) + '">' + esc(o[1]) + '</button>').join('') + '</div>';
+const chips = (k, list) => '<div class="chips">' + list.map(x => '<button type="button" class="b' + (c.pick[k + '|' + x] ? ' on' : '') + '" aria-pressed="' + !!c.pick[k + '|' + x] + '" data-pick="' + esc(k + '|' + x) + '">' + esc(x) + '</button>').join('') + '</div>';
+const step = (k, label, sub) => '<button type="button" class="b step' + (c.done[k] ? ' on' : '') + '" aria-pressed="' + !!c.done[k] + '" data-done="' + k + '"><i>' + (c.done[k] ? '\u2713' : '') + '</i><span>' + esc(label) + (sub ? '<br><small style="font-weight:400">' + esc(sub) + '</small>' : '') + '</span></button>';
+const opt = o => Object.keys(o).map(k => [k, o[k][0]]).concat([['x', 'Other']]);
+const card = (t, h, b) => '<section><h2>' + t + '</h2>' + (h ? '<div class="hint">' + h + '</div>' : '') + b + '</section>';
+
+function part1() {
+  const f = c.f, scene = f.type === 'scene', d = DX[f.dx], est = Object.keys(c.est).some(k => c.est[k]), fl = flightMin(), dr = driveMin();
+  let h = card('The call', '', seg('type', 'Type of call', [['ift', 'Hospital transfer'], ['scene', 'Scene call']]) + seg('base', 'Base', [['North', 'Trauma Star North'], ['South', 'Trauma Star South']]) +
+    '<div class="g">' + inp('oca', 'OCA (label only)', { ph: 'YY-00000' }) + inp('age', 'Age', { type: 'num' }) + sel('ageu', 'Age in', [['year', 'Years'], ['month', 'Months'], ['week', 'Weeks'], ['day', 'Days']]) + inp('kg', 'Weight (kg)', { type: 'num' }) + '</div>' + seg('sex', 'Sex', [['female', 'Female'], ['male', 'Male']]) +
+    '<div class="g w">' + sel('dx', 'Kind of problem', Object.keys(DX).map(k => [k, DX[k].n])) + inp('diag', 'Diagnosis or complaint, as you want it written', { ph: 'an acute ischemic stroke' }) + '</div><div class="hint" style="margin-top:8px">Don\u2019t enter the patient\u2019s name. The narrative doesn\u2019t need it.</div>');
+  h += scene ? card('Scene and destination', '', '<div class="g w">' + sel('spot', 'Helispot', opt(SPOT)) + (f.spot === 'x' ? inp('spotx', 'Location') : '') + inp('unit', 'Requested by', { ph: 'Rescue 10' }) + inp('rep', 'Who gave report', { ph: 'Paramedic Smith, Rescue 10' }) + sel('to', 'Receiving hospital', opt(TO)) + (f.to === 'x' ? inp('tox', 'Hospital name') : '') + inp('recmd', 'Receiving physician, if known') + '</div><h3>Alert called</h3>' + chips('alert', ['trauma alert', 'stroke alert', 'STEMI alert', 'sepsis alert']))
+    : card('Hospitals and physicians', '', '<div class="g w">' + sel('from', 'Sending hospital', opt(FROM)) + (f.from === 'x' ? inp('fromx', 'Hospital name') : '') + inp('dept', 'Sending unit', { ph: 'Emergency Department' }) + inp('sendmd', 'Sending physician') + inp('rep', 'Nurse who gave report', { ph: 'First and last name, RN' }) + sel('to', 'Receiving hospital', opt(TO)) + (f.to === 'x' ? inp('tox', 'Hospital name') : '') + inp('todept', 'Receiving unit', { ph: 'Emergency Department' }) + inp('recmd', 'Receiving physician') + inp('acc', 'Accepted at', { type: 'time' }) + '</div><h3>Alert called</h3>' + chips('alert', ['stroke alert', 'STEMI alert', 'trauma alert', 'sepsis alert']));
+  h += card('Miles and times', 'Fills in when you choose both places. Statute miles.', '<div class="g">' + inp('air', 'Air miles', { type: 'num' }) + inp('fmin', 'Flight minutes', { type: 'num' }) + inp('road', 'Road miles', { type: 'num' }) + inp('dh', 'Drive hours', { type: 'num' }) + inp('dm', 'Drive minutes', { type: 'num' }) + '</div>' + (est ? '<div class="est"><span style="flex:1 1 200px">These are map estimates without traffic. Correct any that are wrong and they\u2019ll be remembered for this route.</span><button type="button" class="b" id="estok">These are right</button></div>' : '') + (gap(f.lift, f.land) != null ? '<div class="hint">The narrative uses your actual flight time, ' + fl + ' minutes, from the lift-off and landing times.</div>' : ''));
+  h += card('Why air instead of ground', 'Tap only what is true for this patient.', !d ? '<div class="hint">Choose the kind of problem first, and the reasons for it appear here.</div>' : step('wtime', 'Time-sensitive', d.time) + '<h3>Care not available ' + (scene ? 'at the closest hospital' : 'at the sending hospital') + '</h3>' + chips('svc', d.svc) + inp('svcx', 'Other care needed') + '<h3>Risks during a long ground transport</h3>' + chips('risk', d.risk) + step('wcare', 'Needed critical care monitoring and treatment the whole way') + step('wsave', 'Air got the patient there sooner', fl && dr > fl ? 'Saves about ' + hm(dr - fl) : 'Needs flight and drive times') + (scene ? '' : step('wmd', 'Sending physician determined air was medically necessary')) + inp('whyx', 'Anything else', { type: 'area', rows: 2, ph: 'Road closure, ground unit not available' }));
+  h += card('Events and report', 'Tap a box, then the microphone on your keyboard to dictate.', inp('events', 'Events leading to the situation', { type: 'area', rows: 5 }) + (d && d.ask.length ? '<div class="g w">' + d.ask.map(a => inp('q_' + a[0], a[1])).join('') + '</div>' : '') + inp('hx', 'Past medical history', { type: 'area', rows: 2 }) + inp('meds', 'Home medications', { type: 'area', rows: 2 }) + seg('nka', 'Allergies', [['list', 'Has allergies'], ['none', 'No known allergies'], ['unk', 'Could not obtain']]) + (f.nka === 'none' || f.nka === 'unk' ? '' : inp('allergy', 'Allergy list and reactions')) + inp('results', 'Labs, imaging and 12-lead', { type: 'area' }) + inp('pre', 'Treatment before you arrived (dose, route, time)', { type: 'area' }));
+  h += card('Head to toe', 'Normal fills in a sentence you can change. Leave it blank if you didn\u2019t assess it.', '<div class="g">' + sel('ge', 'Eyes', [[4, '4 Opens on own'], [3, '3 To voice'], [2, '2 To pain'], [1, '1 None']]) + sel('gv', 'Verbal', [[5, '5 Oriented'], [4, '4 Confused'], [3, '3 Words'], [2, '2 Sounds'], [1, '1 None']]) + sel('gm', 'Motor', [[6, '6 Obeys'], [5, '5 Localizes'], [4, '4 Withdraws'], [3, '3 Flexion'], [2, '2 Extension'], [1, '1 None']]) + '</div>' + BODY.map(b => '<div style="display:flex;justify-content:space-between;align-items:end;gap:10px;margin-top:12px"><label class="f" style="margin:0" for="f_b_' + b[0] + '">' + b[1] + '</label><button type="button" class="b" data-norm="' + b[0] + '">Normal</button></div><textarea id="f_b_' + b[0] + '" data-f="b_' + b[0] + '" rows="2" style="min-height:64px;margin-top:6px">' + esc(f['b_' + b[0]]) + '</textarea>').join('') + '<div class="g">' + inp('pain', 'Pain, 0 to 10', { type: 'num' }) + inp('painw', 'Where and what kind') + '</div>');
+  h += card('Airway, lines and pumps', '', inp('airway', 'Oxygen, airway or ventilator settings', { type: 'area', rows: 2, ph: 'Tube size, depth, mode, rate, volume, FiO2, PEEP' }) + inp('lines', 'IVs and tubes', { type: 'area', rows: 2, ph: '18-gauge left antecubital, patent' }) + inp('drips', 'Infusions moved to the flight pump (dose and rate)', { type: 'area', rows: 2 }));
+  h += card('Moving and loading', 'Tap each one you did. Only tapped steps are written.', step('move', STEPS.move[0]) + '<div class="g w">' + inp('mfrom', 'Moved from', { ph: scene ? 'ambulance stretcher' : 'hospital bed' }) + inp('mwith', 'Using', { ph: 'a Mega Mover' }) + '</div>' + ['briefpt', 'ears', 'brief', 'load', 'lock', 'mon'].map(k => step(k, STEPS[k][0])).join('') + seg('hot', 'Loading', [['yes', 'Hot load'], ['no', 'Rotors stopped']]) + inp('rhythm', 'Rhythm on the monitor', { ph: 'Sinus rhythm' }));
+  return h;
+}
+function part2() {
+  const f = c.f, d = DX[f.dx] || DX.other;
+  return card('Departure', '', inp('lift', 'Lift-off', { type: 'time' })) +
+    card('Watching for', c.f.dx ? 'Based on: ' + esc(d.n) + '. Tap what you monitored.' : 'Choose the kind of problem in Part 1 for a better list.', chips('watch', d.watch) + inp('watchx', 'Other')) +
+    card('Reassessments', '', c.re.map((r, i) => '<div class="item"><div class="now"><input type="time" aria-label="Time" data-re="' + i + '" data-k="t" value="' + esc(r.t || '') + '"><button type="button" class="b" data-renow="' + i + '">Now</button><button type="button" class="b" data-redel="' + i + '" aria-label="Remove this reassessment">Remove</button></div><div class="chips">' + d.re.map(x => '<button type="button" class="b' + ((r.k || []).indexOf(x) >= 0 ? ' on' : '') + '" aria-pressed="' + ((r.k || []).indexOf(x) >= 0) + '" data-rek="' + i + '" data-v="' + esc(x) + '">' + esc(x) + '</button>').join('') + '</div><textarea data-re="' + i + '" data-k="x" rows="2" aria-label="Findings" placeholder="Anything else you found">' + esc(r.x || '') + '</textarea><div class="chips">' + ['unchanged', 'improved', 'worse'].map(s => '<button type="button" class="b' + (r.s === s ? ' on' : '') + '" aria-pressed="' + (r.s === s) + '" data-res="' + i + '" data-v="' + s + '">' + s[0].toUpperCase() + s.slice(1) + '</button>').join('') + '</div></div>').join('') + '<button type="button" class="b main" id="addre">Add a reassessment</button>') +
+    card('Treatment in flight', '', c.tx.map((r, i) => '<div class="item"><div class="now"><input type="time" aria-label="Time" data-tx="' + i + '" data-k="t" value="' + esc(r.t || '') + '"><button type="button" class="b" data-txnow="' + i + '">Now</button><button type="button" class="b" data-txdel="' + i + '" aria-label="Remove this treatment">Remove</button></div><textarea data-tx="' + i + '" data-k="x" rows="2" style="margin-top:8px" aria-label="Treatment" placeholder="Drug, dose, route and how the patient responded">' + esc(r.x || '') + '</textarea></div>').join('') + '<button type="button" class="b" id="addtx">Add a treatment</button>') +
+    card('Flight readings', 'Vital signs are charted separately, so they aren\u2019t here.', '<div class="g">' + inp('bg', 'Blood glucose (mg/dL)', { type: 'num' }) + inp('bgt', 'Glucose time', { type: 'time' }) + inp('alt', 'Altitude (feet)', { type: 'num' }) + inp('cab', 'Cabin temperature (\u00b0F)', { type: 'num' }) + inp('temp', 'Patient temperature', { type: 'num' }) + sel('tempu', 'In', [['F', '\u00b0F'], ['C', '\u00b0C']]) + '</div>') +
+    card('Radio report', '', step('radio', 'Radio report given to the receiving hospital') + '<div class="g">' + inp('radm', 'Minutes before arrival', { type: 'num' }) + inp('radt', 'Radio time', { type: 'time' }) + '</div><h3>What you told them</h3>' + chips('rad', ['the events leading to the transport', 'the patient\u2019s current condition', 'current vital signs', 'treatment given']));
+}
+function part3() {
+  return card('Landing', '', inp('land', 'Landed', { type: 'time' }) + step('offload', MORE.offload[0]) + step('coldoff', MORE.coldoff[0])) +
+    card('Handover', '', '<div class="g w">' + inp('rn', 'Receiving nurse', { ph: 'First and last name, RN' }) + inp('rmd', 'Receiving physician at handover') + inp('unit2', 'Where', { ph: 'Emergency Department' }) + inp('tt', 'Care transferred at', { type: 'time' }) + '</div>' + seg('endc', 'Condition at transfer', [['unchanged', 'Unchanged'], ['improved', 'Improved'], ['worse', 'Worse']]) + inp('endx', 'Anything else', { type: 'area', rows: 2 }) + step('paper', MORE.paper[0]) + step('noq', MORE.noq[0]));
+}
+function part4() {
+  const k = checks(), f = c.f, fl = flightMin(), dr = driveMin(), made = full(), text = c.text == null ? made : c.text, stale = c.text != null && c.from !== made;
+  const by = [1, 2, 3].map(n => [n, k.miss.filter(m => m[1] === n)]).filter(x => x[1].length), rows = [['Age', f.age ? f.age + ' ' + (f.ageu || 'year') + 's' : ''], ['Weight', f.kg ? f.kg + ' kg' : ''], ['Allergies', f.nka === 'none' ? 'No known allergies' : f.nka === 'unk' ? 'Could not obtain' : cl(f.allergy)], ['Flight time', fl ? fl + ' minutes' : ''], ['Air miles', f.air], ['Road miles', f.road], ['Glucose', f.bg], ['Patient temperature', f.temp ? f.temp + '\u00b0' + (f.tempu || 'F') : ''], ['Moved by', c.done.move ? cl(f.mwith) || 'a Mega Mover' : ''], ['Condition at transfer', f.endc]].filter(r => r[1]);
+  return (k.warn.length ? '<div class="warn"><b>Check these before you copy</b><ul class="list">' + k.warn.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '') + (by.length ? '<section><h2>Not in the narrative yet</h2>' + by.map(x => '<h3><button type="button" class="jump" data-tab="' + x[0] + '">Part ' + x[0] + '</button></h3><ul class="list">' + x[1].map(m => '<li>' + esc(m[0]) + '</li>').join('') + '</ul>').join('') + '</section>' : k.warn.length ? '' : '<div class="good">Nothing missing. Read it through, then copy.</div>') +
+    '<section><h2>Your narrative</h2><div class="hint">You can change the wording here. Read it before you paste it into the chart.</div>' + (stale ? '<div class="est"><span style="flex:1 1 220px">You edited this text, then changed an answer. The new answer isn\u2019t in it.</span><button type="button" class="b" id="rebuild">Rebuild and lose my edits</button></div>' : '') +
+    '<textarea id="out" aria-label="Narrative">' + esc(text) + '</textarea><div class="row"><button type="button" class="b main" id="copy">Copy narrative</button>' + (c.text == null ? [0, 1, 2].map(n => '<button type="button" class="b" data-cp="' + n + '">Copy part ' + (n + 1) + '</button>').join('') : stale ? '' : '<button type="button" class="b" id="rebuild">Undo my edits</button>') + '</div></section>' +
+    (rows.length ? '<section><h2>Must match the chart boxes</h2><table>' + rows.map(r => '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td></tr>').join('') + '</table></section>' : '') +
+    '<section><h2>This chart</h2><div class="hint">Saved only on this device. Delete it once it\u2019s in the PCR.</div><div class="row"><button type="button" class="b" id="del" style="color:var(--bad)">Delete this chart</button>' + (Object.keys(f).length < 3 ? '<button type="button" class="b" id="sample">Show me a sample</button>' : '') + '</div><div class="hint">Version ' + VERSION + '</div></section>';
+}
+const NAV = [[1, 'Before flight'], [2, 'In flight'], [3, 'Arrival'], [4, 'Narrative']];
+const label = x => (cl(x.f.oca) ? 'OCA ' + cl(x.f.oca) : new Date(x.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + (fromName(x.f) ? ', ' + fromName(x.f) : '');
+function head() { $('pick').innerHTML = charts.map(x => '<option value="' + x.id + '"' + (x === c ? ' selected' : '') + '>' + esc(label(x)) + '</option>').join(''); }
+function live() { if (tab === 4) return; const P = build(), n = ['Before flight', 'In flight', 'Arrival']; $('live').innerHTML = P.map((p, i) => p.length ? '<h4>' + n[i] + '</h4>' + p.map(x => '<p>' + esc(x) + '</p>').join('') : '').join('') || '<div class="hint">Your narrative appears here as you fill in the form.</div>'; }
+function draw(top) {
+  const y = scrollY; $('nav').innerHTML = NAV.map(n => '<button type="button" data-tab="' + n[0] + '" aria-current="' + (tab === n[0]) + '">' + (n[0] < 4 ? n[0] + '. ' : '') + n[1] + '</button>').join('');
+  $('main').className = tab < 4 ? 'two' : ''; $('main').style.maxWidth = tab < 4 ? '' : '860px'; document.querySelector('aside').hidden = tab === 4;
+  $('form').innerHTML = [part1, part2, part3, part4][tab - 1]() + (tab < 4 ? '<button type="button" class="b main" style="width:100%;text-align:center" data-tab="' + (tab + 1) + '">Next: ' + NAV[tab][1] + '</button>' : ''); head(); live(); scrollTo(0, top ? 0 : y);
+}
+function fillRoute() { const f = c.f, a = f.type === 'scene' ? f.spot : f.from, r = a && f.to ? route(a, f.to) : null; ['air', 'fmin', 'road', 'dh', 'dm'].forEach(k => { if (c.est[k] || f[k] == null || f[k] === '' || c.auto && c.auto[k] === f[k]) { if (r && r[k] != null) { f[k] = String(r[k]); c.est[k] = !r.own; (c.auto = c.auto || {})[k] = f[k]; } else { f[k] = ''; delete c.est[k]; } } }); }
+function keepRoute() { const f = c.f, a = f.type === 'scene' ? f.spot : f.from; if (!a || !f.to || a === 'x' || f.to === 'x' || !f.air || !f.road) return; const o = ld('routes', {}); o[a + '>' + f.to] = { air: +f.air, fmin: +f.fmin || null, road: +f.road, dh: +f.dh || 0, dm: +f.dm || 0 }; sv('routes', o); }
+const nowT = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+async function copy(t) { if (!t) { say('Nothing to copy yet'); return; } try { await navigator.clipboard.writeText(t); } catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove(); if (!ok) { say('Copy did not work. Select the text and copy it.'); return; } } say('Copied. Paste it into the chart.'); }
+
+document.addEventListener('input', e => {
+  const t = e.target, d = t.dataset; if (t.id === 'out') { if (c.text == null) { c.from = full(); } c.text = t.value; save(); return; }
+  if (d.f) { c.f[d.f] = t.value; if (['air', 'fmin', 'road', 'dh', 'dm'].indexOf(d.f) >= 0) { c.est = {}; keepRoute(); } } else if (d.re) c.re[d.re][d.k] = t.value; else if (d.tx) c.tx[d.tx][d.k] = t.value; else return; save(); live();
+});
+document.addEventListener('change', e => { const t = e.target; if (t.id === 'pick') { c = charts.find(x => x.id === t.value) || c; save(); draw(true); return; } if (t.id === 'out') { setTimeout(() => { if (tab === 4 && document.activeElement !== $('out')) draw(); }, 400); return; } if (t.dataset.r) { if (['from', 'spot', 'to'].indexOf(t.dataset.f) >= 0) fillRoute(); if (t.dataset.f === 'dx') Object.keys(c.pick).forEach(k => { if (/^(svc|risk|watch)\|/.test(k)) delete c.pick[k]; }), delete c.done.wtime; save(); draw(); } if (t.dataset.f === 'oca') head(); });
+let delAsk = 0;
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset, id = b.id;
+  if (d.tab) { tab = +d.tab; draw(true); return; }
+  if (id === 'new') { c = blank(); charts.unshift(c); tab = 1; save(); draw(true); say('New chart started'); return; }
+  if (id === 'copy') { copy($('out').value); return; } if (d.cp) { copy(build()[d.cp].join('\n\n')); return; }
+  if (id === 'del') { if (Date.now() - delAsk > 6000) { delAsk = Date.now(); b.textContent = 'Tap again to delete for good'; return; } delAsk = 0; charts = charts.filter(x => x !== c); if (!charts.length) charts = [blank()]; c = charts[0]; tab = 1; save(); draw(true); say('Chart deleted'); return; }
+  if (id === 'sample') { sample(); return; }
+  if (id === 'rebuild') { c.text = null; delete c.from; } else if (id === 'estok') { c.est = {}; keepRoute(); }
+  else if (d.seg) { c.f[d.seg] = c.f[d.seg] === d.v && d.seg !== 'type' ? '' : d.v; if (d.seg === 'type') fillRoute(); }
+  else if (d.pick) c.pick[d.pick] = !c.pick[d.pick];
+  else if (d.done) { c.done[d.done] = !c.done[d.done]; if (d.done === 'offload' && c.done.offload) c.done.coldoff = false; if (d.done === 'coldoff' && c.done.coldoff) c.done.offload = false; }
+  else if (d.now) c.f[d.now] = nowT(); else if (d.norm) { const k = 'b_' + d.norm, n = BODY.find(x => x[0] === d.norm)[2]; if (cl(c.f[k]) && cl(c.f[k]) !== n) { say('Clear the box first if it\u2019s normal'); return; } c.f[k] = cl(c.f[k]) === n ? '' : n; }
+  else if (id === 'addre') c.re.push({ t: nowT(), k: [], x: '', s: '' }); else if (id === 'addtx') c.tx.push({ t: nowT(), x: '' });
+  else if (d.redel) c.re.splice(+d.redel, 1); else if (d.txdel) c.tx.splice(+d.txdel, 1); else if (d.renow) c.re[d.renow].t = nowT(); else if (d.txnow) c.tx[d.txnow].t = nowT();
+  else if (d.rek) { const r = c.re[d.rek]; r.k = r.k || []; const i = r.k.indexOf(d.v); if (i < 0) r.k.push(d.v); else r.k.splice(i, 1); } else if (d.res) { const r = c.re[d.res]; r.s = r.s === d.v ? '' : d.v; } else return;
+  save(); draw();
+});
+function sample() {   // made-up patient
+  c.f = { type: 'ift', oca: 'SAMPLE', base: 'South', age: '64', ageu: 'year', sex: 'male', kg: '82', dx: 'stroke', diag: 'an acute ischemic stroke', from: 'LKMC', dept: 'Emergency Department', sendmd: 'Alex Rivera, MD', rep: 'Jordan Lee, RN', to: 'KEN', todept: 'Emergency Department', recmd: 'Sam Patel, MD', acc: '09:40', events: 'The patient was eating breakfast when he developed sudden left arm weakness and slurred speech. His wife called 911, and he was taken to the hospital by ground ambulance.', q_lkw: '07:50', q_nihss: 'NIHSS 5 at 08:35', q_lytic: 'The consulting neurologist recommended against TNK at 09:10', hx: 'hypertension and high cholesterol', meds: 'lisinopril and atorvastatin', nka: 'list', allergy: 'penicillin (hives)', results: 'CT of the head showed no bleeding', pre: 'aspirin 324 mg by mouth at 09:20', ge: '4', gv: '5', gm: '6', b_neuro: 'The patient was alert and oriented. The left arm drifted, and speech was mildly slurred', b_heent: BODY[1][2], b_chest: BODY[2][2], b_heart: BODY[3][2], b_abd: BODY[4][2], b_pelvis: BODY[5][2], b_ext: 'The left arm was weaker than the right. The legs were equal in strength', b_back: BODY[7][2], b_skin: BODY[8][2], pain: '0', airway: 'The patient was breathing room air', lines: '18-gauge left antecubital, patent', rhythm: 'Sinus rhythm', lift: '10:35', bg: '112', bgt: '10:50', alt: '1200', cab: '74', temp: '98.2', tempu: 'F', radm: '10', radt: '11:06', land: '11:16', rn: 'Casey Morgan, RN', rmd: 'Sam Patel, MD', unit2: 'Emergency Department', tt: '11:24', endc: 'unchanged' };
+  c.done = { wtime: 1, wcare: 1, wsave: 1, wmd: 1, move: 1, briefpt: 1, ears: 1, brief: 1, load: 1, lock: 1, mon: 1, radio: 1, offload: 1, noq: 1 }; c.pick = {}; ['alert|stroke alert', 'svc|neurology and interventional stroke care', 'risk|worsening neurological deficits', 'risk|loss of airway protection', 'watch|worsening weakness', 'watch|speech changes', 'watch|changes in level of consciousness', 'watch|seizure activity', 'rad|the events leading to the transport', 'rad|the patient\u2019s current condition', 'rad|current vital signs'].forEach(k => { c.pick[k] = true; });
+  c.re = [{ t: '10:50', k: ['Facial symmetry was unchanged', 'Arm and leg strength was unchanged'], x: '', s: 'unchanged' }]; c.tx = []; c.est = {}; c.auto = {}; fillRoute(); c.est = {}; c.text = null; save(); draw(true); say('Sample loaded. The patient is made up.');
+}
+draw();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script></body></html>
