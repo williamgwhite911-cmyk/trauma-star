@@ -54,15 +54,15 @@ table{border-collapse:collapse;width:100%;font-size:16px}td{border-bottom:1px so
 <div id="say" role="status" hidden></div>
 <script>
 'use strict';
-const VERSION = '2026-12-25n';
+const VERSION = '2026-12-25o';
 const $ = id => document.getElementById(id), esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ld = (k, d) => { try { return JSON.parse(localStorage.getItem('tsNarr.' + k)) || d; } catch (e) { return d; } };
 let saveBad = false; const sv = (k, v) => { try { localStorage.setItem('tsNarr.' + k, JSON.stringify(v)); saveBad = false; } catch (e) { if (!saveBad) say('This device is not saving. Copy your narrative before you close.'); saveBad = true; } };
 function say(t) { const s = $('say'); s.textContent = t; s.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => { s.hidden = true; }, 3500); }
 
 /* ---------- places: air miles are worked out from the map, road miles and minutes from OpenStreetMap routing ---------- */
-const FROM = { LKMC: ['Lower Keys Medical Center', 24.5815, -81.7421], FISH: ['Fishermen\u2019s Community Hospital', 24.7134, -81.0953], MAR: ['Mariners Hospital', 25.011, -80.516] };
-const SPOT = { LKMC: ['Lower Keys Medical Center', 24.5815, -81.7421], SUG: ['Sugarloaf School', 24.66, -81.5285], BPK: ['St. Peter Church, Big Pine Key', 24.67, -81.35], BAH: ['Bahia Honda Bridge', 24.6565, -81.2865], COR: ['Coral Shores High School, Tavernier', 24.993, -80.5385], KLR: ['Key Largo Ranger Station', 25.082, -80.45], KLS: ['Key Largo School', 25.153, -80.3875] };
+const FROM = { LKMC: ['Lower Keys Medical Center', 24.5815, -81.7421], FISH: ['Fishermen\u2019s Community Hospital', 24.7134, -81.0953], MAR: ['Mariners Hospital', 25.011, -80.516], TSH: ['Marathon Trauma Star Hangar', 24.7262, -81.0514] };
+const SPOT = { LKMC: ['Lower Keys Medical Center', 24.5815, -81.7421], SUG: ['Sugarloaf School', 24.66, -81.5285], BPK: ['St. Peter Church, Big Pine Key', 24.67, -81.35], BAH: ['Bahia Honda Bridge', 24.6565, -81.2865], COR: ['Coral Shores High School, Tavernier', 24.993, -80.5385], KLR: ['Key Largo Ranger Station', 25.082, -80.45], KLS: ['Key Largo School', 25.153, -80.3875], TSH: ['Marathon Trauma Star Hangar', 24.7262, -81.0514] };
 const TO = { KEN: ['Kendall Regional Hospital', 25.734, -80.386], JS: ['Jackson South Medical Center', 25.574, -80.344], RYD: ['Jackson Memorial Hospital, Ryder Trauma Center', 25.7915, -80.2125], MSB: ['Mount Sinai Medical Center', 25.8134, -80.1405], BAP: ['Baptist Hospital of Miami', 25.688, -80.318], NCH: ['Nicklaus Children\u2019s Hospital', 25.744, -80.296], HOM: ['Homestead Hospital', 25.472, -80.46], MER: ['Mercy Hospital', 25.7402, -80.214] };
 const ROAD = { BAH: 'KEN:116/170 JS:105/157 RYD:128/188 MSB:134/198 BAP:117/172 NCH:119/175 HOM:94/144 MER:123/184', BPK: 'KEN:121/178 JS:110/165 RYD:133/196 MSB:139/206 BAP:122/179 NCH:124/183 HOM:99/152 MER:128/192', COR: 'KEN:62/89 JS:51/76 RYD:74/107 MSB:80/117 BAP:63/90 NCH:65/94 HOM:40/63 MER:69/103', FISH: 'KEN:103/152 JS:92/138 RYD:115/170 MSB:121/180 BAP:104/153 NCH:107/157 HOM:81/125 MER:110/165', KLR: 'KEN:53/75 JS:42/61 RYD:65/93 MSB:71/103 BAP:54/76 NCH:57/80 HOM:31/49 MER:61/88', KLS: 'KEN:47/66 JS:36/52 RYD:59/84 MSB:65/94 BAP:48/67 NCH:50/70 HOM:25/39 MER:54/79', LKMC: 'KEN:147/221 JS:136/207 RYD:159/239 MSB:165/249 BAP:148/222 NCH:151/226 HOM:125/195 MER:155/235', MAR: 'KEN:60/85 JS:49/72 RYD:72/103 MSB:78/113 BAP:61/87 NCH:63/90 HOM:38/59 MER:67/99', SUG: 'KEN:133/200 JS:122/186 RYD:145/218 MSB:151/228 BAP:134/201 NCH:136/204 HOM:111/173 MER:140/213' };
 const MPH = 161;   // 140 knots in miles per hour
@@ -70,8 +70,8 @@ function route(a, b) {
   const own = ld('routes', {})[a + '>' + b]; if (own) return Object.assign({ own: true }, own);
   const p = FROM[a] || SPOT[a], q = TO[b]; if (!p || !q) return null;
   const r = Math.PI / 180, x = Math.sin((q[1] - p[1]) * r / 2) ** 2 + Math.cos(p[1] * r) * Math.cos(q[1] * r) * Math.sin((q[2] - p[2]) * r / 2) ** 2, air = 2 * 3958.8 * Math.asin(Math.sqrt(x));
-  const m = (' ' + ROAD[a]).match(new RegExp(' ' + b + ':(\\d+)/(\\d+)'));
-  return { air: Math.round(air), fmin: Math.round(air / MPH * 60), road: +m[1], dh: Math.floor(m[2] / 60), dm: m[2] % 60 };
+  const m = (' ' + (ROAD[a] || '')).match(new RegExp(' ' + b + ':(\\d+)/(\\d+)'));
+  return { air: Math.round(air), fmin: Math.round(air / MPH * 60), road: m ? +m[1] : null, dh: m ? Math.floor(m[2] / 60) : null, dm: m ? m[2] % 60 : null };
 }
 
 /* ---------- what each diagnosis brings up. Nothing here is written until it is tapped ---------- */
