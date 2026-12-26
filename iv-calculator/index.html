@@ -1,0 +1,1234 @@
+<title>IV Drip Calculator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="IV drip calculator for ICU infusions. Calculate mL/hr pump rates from doses, or reverse-calculate what dose a pump rate delivers. Covers pressors, sedatives, cardiac drips, and custom concentrations. Flight nurse and critical care transport tool.">
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Rajdhani:wght@400;500;600;700&display=swap">
+
+<style>
+/* Layout: single-column medical tool, dense data, monospace numbers */
+:root {
+  --bg: #000000;
+  --bg1: #0d1117;
+  --bg2: #161b22;
+  --bg3: #21262d;
+  --tx0: #f0f4fc;
+  --tx1: #c4cddf;
+  --tx2: #7a8599;
+  --bd: #2a3550;
+  --cyan: #00d4f5;
+  --teal: #34d399;
+  --amber: #fbbf24;
+  --rose: #f87171;
+  --purple: #b57bff;
+  --mono: 'Fira Code', monospace;
+  --sans: 'Rajdhani', sans-serif;
+  --display: 'Rajdhani', sans-serif;
+  color-scheme: dark;
+}
+/* Dark only — no light theme */
+
+body {
+  background: var(--bg);
+  color: var(--tx0);
+  font-family: var(--sans);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+h1 { font-family: var(--display); font-size: 1.5rem; font-weight: 700; color: var(--cyan); margin: 0 0 4px; letter-spacing: .04em; text-transform: uppercase }
+.sub { font-family: var(--sans); font-size: .7rem; color: var(--tx2); margin-bottom: 16px }
+
+.card {
+  background: var(--bg1);
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+
+label { display: block; font-family: var(--display); font-size: .72rem; font-weight: 700; color: var(--tx2); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 4px }
+
+select, input[type="number"] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--bd);
+  background: var(--bg2);
+  color: var(--tx0);
+  font-family: var(--mono);
+  font-size: .82rem;
+  font-weight: 600;
+  -webkit-appearance: none;
+  appearance: none;
+}
+select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%237a8599'%3E%3Cpath d='M2 4l4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 28px }
+input[type="number"]::-webkit-inner-spin-button { opacity: 1 }
+
+.row { display: flex; gap: 8px; margin-bottom: 8px }
+.row > * { flex: 1; min-width: 0 }
+
+.mode-tabs { display: flex; gap: 0; margin-bottom: 12px; border-radius: 8px; overflow: hidden; border: 1px solid var(--bd) }
+.mode-tab { flex: 1; padding: 8px 4px; text-align: center; font-family: var(--display); font-size: .78rem; font-weight: 700; cursor: pointer; border: none; background: var(--bg2); color: var(--tx2); transition: .15s; letter-spacing: .03em }
+.mode-tab.active { background: var(--cyan); color: #000 }
+
+.result-box {
+  margin-top: 12px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  text-align: center;
+}
+.result-label { font-size: .6rem; text-transform: uppercase; letter-spacing: .08em; color: var(--tx2); margin-bottom: 2px }
+.result-value { font-family: var(--mono); font-size: 2.4rem; font-weight: 900; line-height: 1 }
+.result-unit { font-size: .7rem; color: var(--tx1); margin-top: 2px }
+
+.detail-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: .68rem; border-bottom: 1px solid var(--bd) }
+.detail-row:last-child { border: none }
+.detail-label { color: var(--tx2) }
+.detail-val { font-family: var(--mono); font-weight: 600; color: var(--tx0) }
+
+.dose-chip { display: inline-block; padding: 3px 10px; border-radius: 100px; font-size: .6rem; font-weight: 700; margin: 2px }
+.chip-low { background: rgba(52,211,153,.12); color: var(--teal); border: 1px solid rgba(52,211,153,.3) }
+.chip-mid { background: rgba(0,212,245,.1); color: var(--cyan); border: 1px solid rgba(0,212,245,.3) }
+.chip-high { background: rgba(251,191,36,.1); color: var(--amber); border: 1px solid rgba(251,191,36,.3) }
+.chip-crit { background: rgba(248,113,113,.1); color: var(--rose); border: 1px solid rgba(248,113,113,.3) }
+
+.range-bar { height: 6px; border-radius: 3px; background: var(--bg3); margin: 8px 0 4px; position: relative; overflow: hidden }
+.range-fill { height: 100%; border-radius: 3px; transition: width .3s }
+.range-labels { display: flex; justify-content: space-between; font-size: .55rem; color: var(--tx2) }
+
+.conc-info { font-size: .62rem; color: var(--tx2); margin-top: 6px; line-height: 1.5 }
+.conc-info b { color: var(--tx1) }
+
+.quick-btns { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px }
+.quick-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--bd); background: var(--bg2); color: var(--tx1); font-size: .6rem; font-weight: 600; cursor: pointer; font-family: var(--mono) }
+.quick-btn:hover { border-color: var(--cyan); color: var(--cyan) }
+
+.cat-btn { padding: 5px 12px; border-radius: 6px; border: 1px solid var(--bd); background: var(--bg2); color: var(--tx1); font-size: .62rem; font-weight: 600; cursor: pointer; white-space: nowrap }
+.cat-btn.active { border-color: var(--cyan); background: rgba(0,212,245,.1); color: var(--cyan) }
+
+.chart-btn { width:100%;padding:8px;border-radius:8px;border:1px solid var(--bd);background:var(--bg2);color:var(--cyan);font-size:.68rem;font-weight:700;cursor:pointer;margin-top:8px;font-family:var(--sans) }
+.chart-btn:hover { border-color:var(--cyan);background:rgba(0,212,245,.08) }
+
+.drip-table { width:100%;border-collapse:collapse;font-family:var(--mono);font-size:.58rem;margin-top:8px }
+.drip-table th { padding:5px 4px;background:var(--bg3);color:var(--tx1);font-weight:700;text-align:center;border:1px solid var(--bd);position:sticky;top:0;z-index:1 }
+.drip-table td { padding:4px;text-align:center;border:1px solid var(--bd);color:var(--tx0);font-weight:500 }
+.drip-table tr.max-row td { background:rgba(248,113,113,.08);color:var(--rose);font-weight:700 }
+.drip-table tr.max-row td:first-child::after { content:' MAX';font-size:.45rem;color:var(--rose) }
+.drip-table td.above-max { background:rgba(248,113,113,.15);color:var(--rose);font-weight:700 }
+.drip-table td.at-high { background:rgba(251,191,36,.08);color:var(--amber) }
+.drip-table td.current-wt { background:rgba(0,212,245,.1);border-color:var(--cyan) }
+.drip-table th.current-wt { background:rgba(0,212,245,.2);color:var(--cyan);border-color:var(--cyan) }
+
+.chart-header { display:flex;justify-content:space-between;align-items:center;margin-bottom:6px }
+.chart-title { font-size:.7rem;font-weight:700;color:var(--cyan) }
+.chart-legend { display:flex;gap:8px;flex-wrap:wrap }
+.chart-legend span { font-size:.52rem;display:flex;align-items:center;gap:3px }
+.legend-dot { width:8px;height:8px;border-radius:2px;display:inline-block }
+</style>
+
+<!-- OCA + Weight — top of page -->
+<div class="card" style="border-color:var(--cyan);margin-bottom:14px">
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
+    <div style="flex:1;min-width:120px">
+      <label style="margin:0 0 4px">OCA #</label>
+      <input type="text" id="ocaNumber" placeholder="OCA Number" style="width:100%;box-sizing:border-box;padding:8px 12px;border-radius:8px;border:1px solid var(--cyan);background:var(--bg2);color:var(--tx0);font-family:var(--mono);font-size:.9rem;font-weight:700" oninput="renderActiveDrips()">
+    </div>
+    <div style="min-width:80px">
+      <label style="margin:0 0 4px">Weight (kg)</label>
+      <input type="number" id="wtKg" placeholder="kg" min="1" max="500" step="0.1" oninput="syncWt('kg');calc()" style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--bg2);color:var(--tx0);font-family:var(--mono);font-size:.9rem;font-weight:700">
+    </div>
+    <div style="min-width:80px">
+      <label style="margin:0 0 4px">Weight (lbs)</label>
+      <input type="number" id="wtLb" placeholder="lbs" min="2" max="1100" step="1" oninput="syncWt('lb');calc()" style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--bg2);color:var(--tx0);font-family:var(--mono);font-size:.9rem;font-weight:700">
+    </div>
+  </div>
+  <div class="quick-btns" style="margin-top:6px">
+    <button class="quick-btn" onclick="setWt(50)">50kg</button>
+    <button class="quick-btn" onclick="setWt(70)">70kg</button>
+    <button class="quick-btn" onclick="setWt(80)">80kg</button>
+    <button class="quick-btn" onclick="setWt(90)">90kg</button>
+    <button class="quick-btn" onclick="setWt(100)">100kg</button>
+    <button class="quick-btn" onclick="setWt(120)">120kg</button>
+  </div>
+</div>
+
+<h1>💉 IV Drip Calculator</h1>
+<p class="sub">ICU infusions — dose ↔ rate conversion</p>
+
+<!-- Mode selector -->
+<div class="mode-tabs">
+  <button class="mode-tab active" onclick="setMode('forward')" id="tabFwd">Dose → Rate (mL/hr)</button>
+  <button class="mode-tab" onclick="setMode('reverse')" id="tabRev">Rate → Dose</button>
+</div>
+
+<!-- Drug selection -->
+<div class="card">
+  <label>Category</label>
+  <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px" id="catBtns"></div>
+  <label>Medication</label>
+  <select id="drugSel" onchange="onDrugChange()">
+    <option value="">— Select medication —</option>
+  </select>
+  <div id="drugInfo" class="conc-info"></div>
+</div>
+
+<!-- Weight is at the top of the page -->
+
+<!-- Concentration -->
+<div class="card">
+  <label>Concentration / Mix</label>
+  <select id="concSel" onchange="onConcChange()"></select>
+  <div id="concCustom" hidden>
+    <div class="row" style="margin-top:8px">
+      <div>
+        <label>Drug Amount</label>
+        <input type="number" id="customAmt" placeholder="mg" min="0" step="0.1" oninput="calc()">
+      </div>
+      <div>
+        <label>Volume (mL)</label>
+        <input type="number" id="customVol" placeholder="mL" min="1" step="1" oninput="calc()">
+      </div>
+    </div>
+  </div>
+  <div id="concDetail" class="conc-info"></div>
+</div>
+
+<!-- Forward: dose input -->
+<div class="card" id="fwdPanel">
+  <label id="doseLabel">Dose</label>
+  <div class="row">
+    <div style="flex:2">
+      <input type="number" id="doseInput" placeholder="Enter dose" min="0" step="0.01" oninput="calc()">
+    </div>
+    <div style="flex:1">
+      <select id="doseUnitSel" onchange="calc()"></select>
+    </div>
+  </div>
+  <div class="quick-btns" id="doseQuick"></div>
+</div>
+
+<!-- Reverse: rate input -->
+<div class="card" id="revPanel" hidden>
+  <label>Pump Rate (mL/hr)</label>
+  <input type="number" id="rateInput" placeholder="Enter mL/hr" min="0" step="0.1" oninput="calc()">
+  <div class="quick-btns" style="margin-top:6px">
+    <button class="quick-btn" onclick="document.getElementById('rateInput').value='5';calc()">5</button>
+    <button class="quick-btn" onclick="document.getElementById('rateInput').value='10';calc()">10</button>
+    <button class="quick-btn" onclick="document.getElementById('rateInput').value='15';calc()">15</button>
+    <button class="quick-btn" onclick="document.getElementById('rateInput').value='20';calc()">20</button>
+    <button class="quick-btn" onclick="document.getElementById('rateInput').value='25';calc()">25</button>
+    <button class="quick-btn" onclick="document.getElementById('rateInput').value='50';calc()">50</button>
+  </div>
+</div>
+
+<!-- Results -->
+<div id="resultArea"></div>
+
+<!-- Drip Chart Table -->
+<div id="chartArea"></div>
+
+<!-- ═══════════════ ACTIVE DRIPS LOG ═══════════════ -->
+<div class="card" style="margin-top:16px;border-color:var(--teal)">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+    <div style="font-size:.78rem;font-weight:700;color:var(--teal)">📋 Active Drips Log</div>
+    <span id="activeDripCount" style="font-size:.55rem;padding:3px 10px;border-radius:100px;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.3);color:var(--teal);font-weight:700">0 running</span>
+  </div>
+  <p style="font-size:.6rem;color:var(--tx2);margin:0 0 10px;line-height:1.5">
+    Add drips from the calculator above, track start/stop times, and get total volume infused for handoff.
+  </p>
+  <button onclick="addActiveDrip()" style="width:100%;padding:8px;border-radius:8px;border:1px dashed var(--bd);background:var(--bg2);color:var(--cyan);font-size:.68rem;font-weight:700;cursor:pointer;margin-bottom:8px">+ Add Current Drip to Log</button>
+  <div id="activeDripsContainer"></div>
+  <div id="activeDripsSummary" hidden style="margin-top:10px;padding:10px 14px;border-radius:8px;background:var(--bg2);border:1px solid var(--bd)">
+    <div style="font-size:.65rem;font-weight:700;color:var(--cyan);margin-bottom:6px">📊 Infusion Summary — Handoff Report</div>
+    <div id="summaryContent" style="font-size:.62rem;color:var(--tx1);line-height:1.6;font-family:var(--mono)"></div>
+    <button onclick="copySummary()" style="margin-top:6px;padding:5px 12px;border-radius:6px;border:1px solid var(--bd);background:var(--bg3);color:var(--tx1);font-size:.6rem;font-weight:600;cursor:pointer;width:100%">📋 Copy Handoff Summary</button>
+  </div>
+</div>
+
+<script>
+var DRUGS = [
+  // VASOPRESSORS & INOTROPES
+  {name:'Norepinephrine / Levophed',cat:'Pressors',units:['mcg/min','mcg/kg/min'],defaultUnit:'mcg/min',
+   concs:[{label:'Standard: 4 mg / 250 mL (16 mcg/mL)',mgPerML:0.016},{label:'Double: 8 mg / 250 mL (32 mcg/mL)',mgPerML:0.032},{label:'Quad: 16 mg / 250 mL (64 mcg/mL)',mgPerML:0.064}],
+   range:{min:0.01,max:0.5,unit:'mcg/kg/min'},rangeAlt:{min:2,max:30,unit:'mcg/min'},
+   notes:'1st-line vasopressor for septic shock. Titrate to MAP ≥ 65. Alpha-1 predominant.',
+   mcfr:{start:'5 mcg/min',max:'30 mcg/min (ground) · 50 mcg/min (Trauma Star — LIMIT PENDING MD)',note:'Shock pages: 5-30 mcg/min, titrate to SBP 90. Formulary p.174: 2-50 mcg/min. Above 30 mcg/min call medical control. CI: hypotension from blood loss. Peds: 0.02-0.1 mcg/kg/min.'}},
+
+  {name:'Epinephrine / Adrenalin',cat:'Pressors',units:['mcg/min','mcg/kg/min'],defaultUnit:'mcg/min',
+   concs:[{label:'Standard: 4 mg / 250 mL (16 mcg/mL)',mgPerML:0.016},{label:'Double: 8 mg / 250 mL (32 mcg/mL)',mgPerML:0.032}],
+   range:{min:0.01,max:0.5,unit:'mcg/kg/min'},rangeAlt:{min:1,max:40,unit:'mcg/min'},
+   notes:'2nd-line pressor or anaphylaxis infusion. Low dose: β effect → inotropy. High dose: α effect → vasoconstriction.',
+   mcfr:{start:'5 mcg/min (anaphylaxis)',max:'15 mcg/min (adult) · LIMIT PENDING MD',note:'Anaphylaxis: 5-15 mcg/min if not responsive to IM. Formulary p.150 lists 1-10 mcg/min. Peds: 0.1-1 mcg/kg/min, titrate to effect.'}},
+
+  {name:'Vasopressin / Vasostrict',cat:'Pressors',units:['units/min','units/hr'],defaultUnit:'units/min',
+   concs:[{label:'Standard: 20 units / 100 mL (0.2 units/mL)',mgPerML:0.2,unitLabel:'units'},{label:'40 units / 100 mL (0.4 units/mL)',mgPerML:0.4,unitLabel:'units'}],
+   range:{min:0.01,max:0.04,unit:'units/min'},
+   notes:'Adjunct to norepinephrine in septic shock. Fixed dose (0.03-0.04 units/min typical). Do NOT titrate.',wt:false,
+   mcfr:{start:'0.03 units/min',max:'0.04 units/min',note:'Not in MCFR ground protocols. Industry standard for septic shock adjunct.'}},
+
+  {name:'Phenylephrine / Neosynephrine',cat:'Pressors',units:['mcg/min','mcg/kg/min'],defaultUnit:'mcg/min',
+   concs:[{label:'Standard: 20 mg / 250 mL (80 mcg/mL)',mgPerML:0.08}],
+   range:{min:0.5,max:5,unit:'mcg/kg/min'},rangeAlt:{min:40,max:360,unit:'mcg/min'},
+   notes:'Pure alpha agonist. Consider if tachyarrhythmia limits norepinephrine.',
+   mcfr:{start:'40 mcg/min',max:'360 mcg/min',note:'Not specifically protocoled in MCFR V42. Industry standard range.'}},
+
+  {name:'Dopamine / Intropin',cat:'Pressors',units:['mcg/kg/min'],defaultUnit:'mcg/kg/min',
+   concs:[{label:'Standard: 400 mg / 250 mL (1600 mcg/mL)',mgPerML:1.6},{label:'800 mg / 250 mL (3200 mcg/mL)',mgPerML:3.2}],
+   range:{min:2,max:20,unit:'mcg/kg/min'},
+   notes:'2-5: renal/splanchnic. 5-10: β1 inotropy. 10-20: α vasoconstriction. Arrythmogenic.',
+   mcfr:{start:'5 mcg/kg/min',max:'20 mcg/kg/min',note:'Formulary: shock refractory to fluids when Epi/Norepi unavailable. 5-20 mcg/kg/min.'}},
+
+  {name:'Dobutamine / Dobutrex',cat:'Pressors',units:['mcg/kg/min'],defaultUnit:'mcg/kg/min',
+   concs:[{label:'Standard: 250 mg / 250 mL (1000 mcg/mL)',mgPerML:1.0},{label:'500 mg / 250 mL (2000 mcg/mL)',mgPerML:2.0}],
+   range:{min:2.5,max:20,unit:'mcg/kg/min'},
+   notes:'Inodilator — β1 agonist. Cardiogenic shock with adequate BP. May cause hypotension.',
+   mcfr:{start:'2.5 mcg/kg/min',max:'20 mcg/kg/min',note:'Not specifically protocoled in MCFR V42. Industry standard range.'}},
+
+  {name:'Milrinone / Primacor',cat:'Pressors',units:['mcg/kg/min'],defaultUnit:'mcg/kg/min',
+   concs:[{label:'Standard: 20 mg / 100 mL (200 mcg/mL)',mgPerML:0.2},{label:'Premix: 40 mg / 200 mL (200 mcg/mL)',mgPerML:0.2}],
+   range:{min:0.125,max:0.75,unit:'mcg/kg/min'},
+   notes:'PDE3 inhibitor — inodilator. Load 50 mcg/kg over 10 min if tolerated. Renally cleared — reduce in AKI.',
+   mcfr:{start:'0.125 mcg/kg/min',max:'0.75 mcg/kg/min',note:'Not in MCFR V42. Industry standard. Load 50 mcg/kg over 10 min if tolerated.'}},
+
+  // SEDATION & ANALGESIA
+  {name:'Propofol / Diprivan',cat:'Sedation',units:['mcg/kg/min','mg/kg/hr'],defaultUnit:'mcg/kg/min',
+   concs:[{label:'Standard: 10 mg/mL (1%)',mgPerML:10},{label:'20 mg/mL (2%)',mgPerML:20}],
+   range:{min:5,max:80,unit:'mcg/kg/min'},
+   notes:'GABA agonist. Monitor triglycerides q48h. Propofol infusion syndrome risk > 5 mg/kg/hr or > 48 hrs.',
+   mcfr:{start:'5 mcg/kg/min',max:'80 mcg/kg/min',note:'Not in MCFR V42 ground protocols. Industry standard. PRIS risk > 5 mg/kg/hr or > 48 hrs.'}},
+
+  {name:'Ketamine / Ketalar',cat:'Sedation',units:['mcg/kg/min','mg/kg/hr','mg/hr'],defaultUnit:'mcg/kg/min',
+   concs:[{label:'Standard: 500 mg / 250 mL (2 mg/mL)',mgPerML:2},{label:'1000 mg / 250 mL (4 mg/mL)',mgPerML:4}],
+   range:{min:1,max:30,unit:'mcg/kg/min'},
+   notes:'Analgo-sedation. Sub-dissociative: 1-5 mcg/kg/min. Procedural sedation: 10-30 mcg/kg/min. Hemodynamically neutral.',
+   mcfr:{start:'1 mg/kg IV bolus',max:'Bolus: 1 mg/kg IV, 2 mg/kg IN/IM',note:'MCFR: bolus dosing only (IV 1 mg/kg slow over 1-2 min, IN/IM 2 mg/kg). May repeat once if no response to benzo. CI: pregnancy, penetrating eye injury, non-traumatic chest pain. Peds: same doses, may repeat once.'}},
+
+  {name:'Midazolam / Versed',cat:'Sedation',units:['mg/hr','mcg/kg/min'],defaultUnit:'mg/hr',
+   concs:[{label:'Standard: 50 mg / 50 mL (1 mg/mL)',mgPerML:1},{label:'100 mg / 100 mL (1 mg/mL)',mgPerML:1}],
+   range:{min:1,max:10,unit:'mg/hr'},
+   notes:'Benzodiazepine. Active metabolite accumulates in renal failure. Consider propofol or dexmedetomidine as 1st line.',
+   mcfr:{start:'5 mg bolus',max:'5 mg IV/IO/IN/IM (may repeat x1)',note:'MCFR: 5 mg IV/IO/IN/IM. May repeat x1. Seizure: actively seizing. Sedation for cardioversion/pacing. Monitor respiratory depression. Peds: 0.1 mg/kg, formulary max 5 mg. Pacing peds: max total 6 mg, CI in hypotension.'}},
+
+  {name:'Dexmedetomidine / Precedex',cat:'Sedation',units:['mcg/kg/hr','mcg/hr'],defaultUnit:'mcg/kg/hr',
+   concs:[{label:'Standard: 200 mcg / 50 mL (4 mcg/mL)',mgPerML:0.004},{label:'Premix: 400 mcg / 100 mL (4 mcg/mL)',mgPerML:0.004}],
+   range:{min:0.2,max:1.5,unit:'mcg/kg/hr'},
+   notes:'Alpha-2 agonist. Cooperative sedation — no respiratory depression. Bradycardia risk. Load: 0.5-1 mcg/kg over 10 min.',
+   mcfr:{start:'0.2 mcg/kg/hr',max:'1.5 mcg/kg/hr',note:'Not in MCFR V42. Industry standard. Load 0.5-1 mcg/kg over 10 min if tolerated.'}},
+
+  {name:'Fentanyl / Sublimaze',cat:'Sedation',units:['mcg/hr','mcg/kg/hr'],defaultUnit:'mcg/hr',
+   concs:[{label:'Standard: 2500 mcg / 250 mL (10 mcg/mL)',mgPerML:0.01},{label:'1000 mcg / 100 mL (10 mcg/mL)',mgPerML:0.01}],
+   range:{min:25,max:200,unit:'mcg/hr'},
+   notes:'Opioid analgesic. Synthetic, no histamine release. 80x morphine potency. Chest wall rigidity at high doses.',
+   mcfr:{start:'1-2 mcg/kg/hr (Trauma Star)',max:'LIMIT PENDING MD',note:'Trauma Star HEMS: 1-2 mcg/kg/hr drip. LIMIT PENDING MEDICAL DIRECTOR — range from older formulary. Newer formulary lists fentanyl as bolus doses only. Bolus: 1-3 mcg/kg pacing pain.'}},
+
+  // CARDIAC
+  {name:'Amiodarone / Cordarone',cat:'Cardiac',units:['mg/min','mg/hr'],defaultUnit:'mg/min',
+   concs:[{label:'Load: 150 mg / 100 mL D5W (1.5 mg/mL)',mgPerML:1.5},{label:'Maint: 900 mg / 500 mL D5W (1.8 mg/mL)',mgPerML:1.8}],
+   range:{min:0.5,max:1,unit:'mg/min'},
+   notes:'Load 150 mg over 10 min (15 mg/min), then 1 mg/min x 6 hrs, then 0.5 mg/min x 18 hrs. Use inline filter. Glass/polyolefin only.',wt:false,
+   mcfr:{start:'150 mg over 10 min',max:'0.5-1 mg/min maintenance',note:'MCFR: 150 mg IV infusion over 10 min. May repeat 150 mg after 10 min. Then 0.5-1 mg/min maintenance. SVT stable or VT/VF post-arrest. Peds: 5 mg/kg IV push, may repeat.'}},
+
+  {name:'Diltiazem / Cardizem',cat:'Cardiac',units:['mg/hr'],defaultUnit:'mg/hr',
+   concs:[{label:'Standard: 125 mg / 125 mL (1 mg/mL)',mgPerML:1},{label:'250 mg / 250 mL (1 mg/mL)',mgPerML:1}],
+   range:{min:5,max:15,unit:'mg/hr'},
+   notes:'CCB for rate control in AFib/AFlutter. Bolus 0.25 mg/kg (max 25 mg) then drip. Avoid in WPW, HFrEF, 2nd/3rd AVB.',wt:false,
+   mcfr:{start:'10 mg IV bolus, then 5 mg/hr drip',max:'15 mg repeat bolus · 5 mg/hr drip',note:'MCFR: Stable SVT — 10 mg over 2 min. If no response in 15 min, repeat 15 mg over 2 min. Then infusion 5 mg/hr. Not in Formulary. If hypotension after Cardizem: CaCl 500 mg with 500 mL NS over 2 min, may repeat x1.'}},
+
+  {name:'Esmolol / Brevibloc',cat:'Cardiac',units:['mcg/kg/min'],defaultUnit:'mcg/kg/min',
+   concs:[{label:'Standard: 2500 mg / 250 mL (10 mg/mL)',mgPerML:10}],
+   range:{min:25,max:300,unit:'mcg/kg/min'},
+   notes:'Ultra-short β1 blocker. T½ 9 min. Load 500 mcg/kg over 1 min. SVT, AFib rate control, aortic dissection.',
+   mcfr:{start:'500 mcg/kg bolus, then 50 mcg/kg/min',max:'200 mcg/kg/min',note:'MCFR Trauma Star (HEMS) only. Formulary: AF/flutter rate control. 500 mcg/kg bolus then 50-200 mcg/kg/min.'}},
+
+  {name:'Nicardipine / Cardene',cat:'Cardiac',units:['mg/hr'],defaultUnit:'mg/hr',
+   concs:[{label:'Standard: 25 mg / 250 mL (0.1 mg/mL)',mgPerML:0.1},{label:'40 mg / 200 mL (0.2 mg/mL)',mgPerML:0.2}],
+   range:{min:5,max:15,unit:'mg/hr'},
+   notes:'IV CCB for hypertensive emergency, AIS/ICH, aortic dissection. Start 5 mg/hr, increase 2.5 q5-15min.',wt:false,
+   mcfr:{start:'5 mg/hr (stroke) · 2.5 mg/hr (formulary)',max:'15 mg/hr',note:'MCFR Trauma Star ONLY. V42 stroke: 2.5-15 mg/hr. Formulary: start 2.5-5 mg/hr. App owner set start at 5 mg/hr. Titrate q5 min. Max 15 mg/hr. CI: aortic stenosis. Caution with beta blockers.'}},
+
+  {name:'Nitroglycerin / Tridil',cat:'Cardiac',units:['mcg/min','mcg/kg/min'],defaultUnit:'mcg/min',
+   concs:[{label:'Standard: 50 mg / 250 mL (200 mcg/mL)',mgPerML:0.2},{label:'25 mg / 250 mL (100 mcg/mL)',mgPerML:0.1}],
+   range:{min:5,max:200,unit:'mcg/min'},
+   notes:'Venodilator → preload reduction. ACS, CHF, hypertensive pulmonary edema. Use non-PVC tubing.',wt:false,
+   mcfr:{start:'0.4 mg SL',max:'0.8 mg SL then 0.4 mg q3 min',note:'MCFR: SL dosing only. ACS: 0.4 mg SL q3-5 min, SBP ≥100, 12-lead + IV first, no RV infarct/PDE5. CHF SBP >160: 0.8 mg then 0.4 mg q3 min. CHF SBP 120-160: 0.4 mg, repeat until 120. No IV NTG infusion in protocol.'}},
+
+  {name:'Nitroprusside / Nipride',cat:'Cardiac',units:['mcg/kg/min'],defaultUnit:'mcg/kg/min',
+   concs:[{label:'Standard: 50 mg / 250 mL (200 mcg/mL)',mgPerML:0.2}],
+   range:{min:0.25,max:10,unit:'mcg/kg/min'},
+   notes:'Arterial + venous dilator. Cyanide toxicity risk > 2 mcg/kg/min or > 48 hrs. Light-sensitive — wrap bag.',
+   mcfr:{start:'0.25 mcg/kg/min',max:'10 mcg/kg/min',note:'Not in MCFR V42. Industry standard. Cyanide toxicity risk > 2 mcg/kg/min.'}},
+
+  {name:'Heparin / Hep-Lock',cat:'Cardiac',units:['units/hr'],defaultUnit:'units/hr',
+   concs:[{label:'Standard: 25000 units / 250 mL (100 units/mL)',mgPerML:100,unitLabel:'units'},{label:'25000 units / 500 mL (50 units/mL)',mgPerML:50,unitLabel:'units'}],
+   range:{min:500,max:2500,unit:'units/hr'},
+   notes:'Anticoagulant. Bolus per protocol → infusion. Target aPTT per protocol. Monitor platelets (HIT risk).',wt:false,
+   mcfr:{start:'Per protocol',max:'Per protocol',note:'Not in MCFR V42 ground protocols. Maintain existing infusions per sending facility orders.'}},
+
+  // OTHER ICU
+  {name:'Insulin Regular / Humulin R',cat:'Other ICU',units:['units/hr'],defaultUnit:'units/hr',
+   concs:[{label:'Standard: 100 units / 100 mL NS (1 unit/mL)',mgPerML:1,unitLabel:'units'}],
+   range:{min:0.5,max:20,unit:'units/hr'},
+   notes:'DKA/HHS: 0.1-0.14 units/kg/hr. Critical care: per sliding scale or protocol. Monitor K+ closely.',wt:false,
+   mcfr:{start:'0.1 units/kg/hr',max:'Per protocol',note:'Not in MCFR V42 as infusion. Industry standard for DKA/HHS.'}},
+
+  {name:'Furosemide / Lasix',cat:'Other ICU',units:['mg/hr'],defaultUnit:'mg/hr',
+   concs:[{label:'Standard: 100 mg / 100 mL (1 mg/mL)',mgPerML:1},{label:'250 mg / 250 mL (1 mg/mL)',mgPerML:1}],
+   range:{min:1,max:20,unit:'mg/hr'},
+   notes:'Loop diuretic infusion. After bolus. Preferred over repeat bolus for sustained diuresis. Ototoxicity > 4 mg/min.',wt:false,
+   mcfr:{start:'1 mg/hr',max:'20 mg/hr',note:'Not in MCFR V42 as infusion. Industry standard. Ototoxicity > 4 mg/min.'}},
+
+  {name:'Cisatracurium / Nimbex',cat:'Other ICU',units:['mcg/kg/min'],defaultUnit:'mcg/kg/min',
+   concs:[{label:'Standard: 200 mg / 100 mL (2 mg/mL)',mgPerML:2}],
+   range:{min:1,max:5,unit:'mcg/kg/min'},
+   notes:'Non-depolarizing NMB. Organ-independent metabolism. MUST be sedated first. Train-of-four monitoring.',
+   mcfr:{start:'1 mcg/kg/min',max:'5 mcg/kg/min',note:'Not in MCFR V42. Industry standard. Organ-independent metabolism. Train-of-four monitoring required.'}},
+
+  {name:'Vecuronium / Norcuron',cat:'Other ICU',units:['mcg/kg/min'],defaultUnit:'mcg/kg/min',
+   concs:[{label:'Standard: 100 mg / 100 mL (1 mg/mL)',mgPerML:1}],
+   range:{min:0.8,max:1.7,unit:'mcg/kg/min'},
+   notes:'Non-depolarizing NMB. Hepatically metabolized. Train-of-four monitoring required. Ensure adequate sedation.',
+   mcfr:{start:'0.8 mcg/kg/min',max:'1.7 mcg/kg/min',note:'Not in MCFR V42. Industry standard. Hepatically metabolized.'}},
+
+  {name:'Tranexamic Acid / TXA',cat:'Other ICU',units:['mg/hr'],defaultUnit:'mg/hr',
+   concs:[{label:'Standard: 1000 mg / 100 mL (10 mg/mL)',mgPerML:10}],
+   range:{min:125,max:250,unit:'mg/hr'},
+   notes:'Antifibrinolytic. Trauma: 1g over 10 min → 1g over 8 hrs (125 mg/hr). Give within 3 hrs of injury.',wt:false,
+   mcfr:{start:'2 g over 10 min',max:'2 g single dose',note:'MCFR: 2 g in 100 mL NS over 10 min. ≥12 years only. Within 3 hours of injury. May run concurrently with whole blood. TBI with GCS < 13: same dose. Formulary peds: 15 mg/kg, max 1 g.'}},
+
+  {name:'Magnesium Sulfate / MgSO4',cat:'Other ICU',units:['g/hr'],defaultUnit:'g/hr',
+   concs:[{label:'Standard: 4 g / 100 mL (40 mg/mL)',mgPerML:40,unitLabel:'g',factor:1000},{label:'20 g / 500 mL (40 mg/mL)',mgPerML:40,unitLabel:'g',factor:1000}],
+   range:{min:1,max:2,unit:'g/hr'},
+   notes:'Eclampsia: 4-6g load over 20 min → 1-2 g/hr. Torsades: 2g over 1-2 min. Monitor reflexes, RR, UOP.',wt:false,
+   mcfr:{start:'2 g over 5-10 min',max:'2 g single dose (may repeat x1)',note:'MCFR: Stable arrhythmia: 2 g over 5 min, may repeat x1. Pulseless VT/Torsades: 2 g over 2 min, may repeat x1. CI: 2nd/3rd degree heart block. Rapid infusion → hypotension. Peds: 50 mg/kg over 20 min, max 2 g.'}},
+];
+
+var mode = 'forward';
+var currentDrug = null;
+var currentConc = null;
+var cats = [];
+
+// Build category list
+DRUGS.forEach(function(d){ if(cats.indexOf(d.cat)<0) cats.push(d.cat) });
+
+function init(){
+  var cb = document.getElementById('catBtns');
+  cb.innerHTML = '<button class="cat-btn active" onclick="filterCat(\'all\',this)">All</button>' +
+    cats.map(function(c){ return '<button class="cat-btn" onclick="filterCat(\''+c+'\',this)">'+c+'</button>' }).join('');
+  populateDrugs('all');
+}
+
+function filterCat(cat, el){
+  document.querySelectorAll('.cat-btn').forEach(function(b){ b.classList.remove('active') });
+  if(el) el.classList.add('active');
+  populateDrugs(cat);
+}
+
+function populateDrugs(cat){
+  var sel = document.getElementById('drugSel');
+  sel.innerHTML = '<option value="">— Select medication —</option>';
+  DRUGS.forEach(function(d,i){
+    if(cat!=='all' && d.cat!==cat) return;
+    sel.innerHTML += '<option value="'+i+'">'+d.name+' ('+d.cat+')</option>';
+  });
+  currentDrug = null;
+  document.getElementById('drugInfo').innerHTML = '';
+  document.getElementById('resultArea').innerHTML = '';
+}
+
+function onDrugChange(){
+  var idx = document.getElementById('drugSel').value;
+  if(!idx){ currentDrug=null; return; }
+  currentDrug = DRUGS[parseInt(idx)];
+
+  // Populate concentrations
+  var cs = document.getElementById('concSel');
+  cs.innerHTML = currentDrug.concs.map(function(c,i){ return '<option value="'+i+'">'+c.label+'</option>' }).join('');
+  cs.innerHTML += '<option value="custom">Custom mix…</option>';
+  onConcChange();
+
+  // Populate dose units
+  var us = document.getElementById('doseUnitSel');
+  us.innerHTML = currentDrug.units.map(function(u){ return '<option value="'+u+'"'+(u===currentDrug.defaultUnit?' selected':'')+'>'+u+'</option>' }).join('');
+
+  // Drug info
+  var info = currentDrug.notes || '';
+  if(currentDrug.range) info += '<br><b>Range:</b> '+currentDrug.range.min+' – '+currentDrug.range.max+' '+currentDrug.range.unit;
+  if(currentDrug.mcfr){
+    info += '<br><button class="chart-btn" onclick="toggleProtocol()" style="border-color:rgba(251,191,36,.4);color:var(--amber);margin-bottom:4px">📋 MCFR Protocol</button>';
+  }
+  info += '<br><button class="chart-btn" onclick="toggleChart()">📊 Drip Rate Chart — All Weights</button>';
+  info += '<div id="protocolPanel" hidden style="margin-top:8px;padding:10px 14px;border-radius:8px;background:rgba(251,191,36,.05);border:1px solid rgba(251,191,36,.3)">'
+    + '</div>';
+  document.getElementById('drugInfo').innerHTML = info;
+  if(currentDrug.mcfr) renderProtocol();
+  document.getElementById('chartArea').innerHTML = '';
+
+  // Quick dose buttons
+  buildDoseQuick();
+  calc();
+}
+
+function buildDoseQuick(){
+  if(!currentDrug) return;
+  var r = currentDrug.range;
+  if(!r) return;
+  var qb = document.getElementById('doseQuick');
+  var step = (r.max - r.min) / 4;
+  var vals = [];
+  for(var i=0;i<=4;i++){
+    var v = r.min + step * i;
+    vals.push(parseFloat(v.toPrecision(3)));
+  }
+  qb.innerHTML = vals.map(function(v){
+    return '<button class="quick-btn" onclick="document.getElementById(\'doseInput\').value=\''+v+'\';calc()">'+v+'</button>';
+  }).join('');
+}
+
+function onConcChange(){
+  var v = document.getElementById('concSel').value;
+  document.getElementById('concCustom').hidden = (v !== 'custom');
+  if(v === 'custom'){
+    currentConc = null;
+  } else {
+    currentConc = currentDrug.concs[parseInt(v)];
+  }
+  // Show concentration detail
+  if(currentConc){
+    var ul = currentConc.unitLabel || 'mg';
+    document.getElementById('concDetail').innerHTML = '<b>Concentration:</b> ' + currentConc.mgPerML + ' ' + ul + '/mL';
+  } else {
+    document.getElementById('concDetail').innerHTML = '';
+  }
+  calc();
+}
+
+function setMode(m){
+  mode = m;
+  document.getElementById('tabFwd').classList.toggle('active', m==='forward');
+  document.getElementById('tabRev').classList.toggle('active', m==='reverse');
+  document.getElementById('fwdPanel').hidden = (m !== 'forward');
+  document.getElementById('revPanel').hidden = (m !== 'reverse');
+  calc();
+}
+
+function syncWt(from){
+  if(from==='kg'){
+    var kg = parseFloat(document.getElementById('wtKg').value);
+    if(!isNaN(kg)) document.getElementById('wtLb').value = Math.round(kg * 2.2046);
+  } else {
+    var lb = parseFloat(document.getElementById('wtLb').value);
+    if(!isNaN(lb)) document.getElementById('wtKg').value = (lb / 2.2046).toFixed(1);
+  }
+}
+function setWt(kg){
+  document.getElementById('wtKg').value = kg;
+  document.getElementById('wtLb').value = Math.round(kg * 2.2046);
+  calc();
+}
+
+function getConc(){
+  if(document.getElementById('concSel').value === 'custom'){
+    var amt = parseFloat(document.getElementById('customAmt').value);
+    var vol = parseFloat(document.getElementById('customVol').value);
+    if(!amt || !vol) return null;
+    return { mgPerML: amt / vol, label: 'Custom: '+amt+' mg / '+vol+' mL' };
+  }
+  return currentConc;
+}
+
+function calc(){
+  if(!currentDrug) return;
+  var conc = getConc();
+  if(!conc) { document.getElementById('resultArea').innerHTML=''; return; }
+
+  var wt = parseFloat(document.getElementById('wtKg').value) || 0;
+  var needsWt = currentDrug.wt !== false;
+  var unit = document.getElementById('doseUnitSel').value;
+
+  // Determine if unit is weight-based
+  var isPerKg = unit.indexOf('/kg/') >= 0 || unit.indexOf('/kg/') >= 0;
+  if(isPerKg && (!wt || wt <= 0)){
+    document.getElementById('resultArea').innerHTML = '<div class="card" style="text-align:center;color:var(--amber)">Enter patient weight for weight-based dosing</div>';
+    return;
+  }
+
+  var concMgPerML = conc.mgPerML;
+  var factor = conc.factor || 1; // for g→mg conversion
+
+  if(mode === 'forward'){
+    var dose = parseFloat(document.getElementById('doseInput').value);
+    if(!dose || dose <= 0){ document.getElementById('resultArea').innerHTML=''; return; }
+
+    // Convert dose to mg/hr
+    var mgPerHr = doseToMgHr(dose, unit, wt, factor);
+    var mlPerHr = mgPerHr / concMgPerML;
+
+    renderResult(mlPerHr, dose, unit, mgPerHr, conc, wt);
+
+  } else {
+    var rate = parseFloat(document.getElementById('rateInput').value);
+    if(!rate || rate <= 0){ document.getElementById('resultArea').innerHTML=''; return; }
+
+    var mgPerHr = rate * concMgPerML;
+
+    // Convert mg/hr to each available unit
+    renderReverseResult(rate, mgPerHr, wt, conc, factor);
+  }
+}
+
+function doseToMgHr(dose, unit, wt, factor){
+  factor = factor || 1;
+  // unit patterns: mcg/min, mcg/kg/min, mg/hr, mg/kg/hr, units/hr, units/min, g/hr, mcg/hr, mcg/kg/hr
+  if(unit === 'mcg/min') return dose * 60 / 1000;
+  if(unit === 'mcg/kg/min') return dose * wt * 60 / 1000;
+  if(unit === 'mg/hr') return dose;
+  if(unit === 'mg/min') return dose * 60;
+  if(unit === 'mg/kg/hr') return dose * wt;
+  if(unit === 'mcg/hr') return dose / 1000;
+  if(unit === 'mcg/kg/hr') return dose * wt / 1000;
+  if(unit === 'units/hr') return dose; // concentration already in units/mL
+  if(unit === 'units/min') return dose * 60;
+  if(unit === 'g/hr') return dose * factor;
+  return dose;
+}
+
+function mgHrToDose(mgPerHr, unit, wt, factor){
+  factor = factor || 1;
+  if(unit === 'mcg/min') return mgPerHr * 1000 / 60;
+  if(unit === 'mcg/kg/min') return wt > 0 ? mgPerHr * 1000 / 60 / wt : 0;
+  if(unit === 'mg/hr') return mgPerHr;
+  if(unit === 'mg/min') return mgPerHr / 60;
+  if(unit === 'mg/kg/hr') return wt > 0 ? mgPerHr / wt : 0;
+  if(unit === 'mcg/hr') return mgPerHr * 1000;
+  if(unit === 'mcg/kg/hr') return wt > 0 ? mgPerHr * 1000 / wt : 0;
+  if(unit === 'units/hr') return mgPerHr;
+  if(unit === 'units/min') return mgPerHr / 60;
+  if(unit === 'g/hr') return mgPerHr / factor;
+  return mgPerHr;
+}
+
+function renderResult(mlPerHr, dose, unit, mgPerHr, conc, wt){
+  var r = currentDrug.range;
+  var html = '';
+
+  // Main result
+  var color = 'var(--teal)';
+  if(r){
+    var doseInRangeUnit = mgHrToDose(mgPerHr, r.unit, wt, conc.factor);
+    var pct = r.max > r.min ? (doseInRangeUnit - r.min) / (r.max - r.min) * 100 : 50;
+    if(pct > 100){ color = 'var(--rose)'; }
+    else if(pct > 75){ color = 'var(--amber)'; }
+    else if(pct > 50){ color = 'var(--cyan)'; }
+  }
+
+  html += '<div class="result-box" style="background:var(--bg1);border:2px solid '+color+'">';
+  html += '<div class="result-label">Pump Rate</div>';
+  html += '<div class="result-value" style="color:'+color+'">'+mlPerHr.toFixed(1)+'</div>';
+  html += '<div class="result-unit">mL/hr</div>';
+  html += '</div>';
+
+  // Dose in all units
+  html += '<div class="card" style="margin-top:12px">';
+  html += '<label>Dose in All Units</label>';
+  currentDrug.units.forEach(function(u){
+    var d = mgHrToDose(mgPerHr, u, wt, conc.factor);
+    var chip = getChip(d, u, wt, conc.factor);
+    html += '<div class="detail-row"><span class="detail-label">'+u+'</span><span class="detail-val">'+formatNum(d)+' '+chip+'</span></div>';
+  });
+  html += '</div>';
+
+  // Range indicator
+  if(r){
+    var doseInRangeUnit = mgHrToDose(mgPerHr, r.unit, wt, conc.factor);
+    var pct = r.max > r.min ? Math.min((doseInRangeUnit - r.min) / (r.max - r.min) * 100, 110) : 50;
+    var barColor = pct > 100 ? 'var(--rose)' : pct > 75 ? 'var(--amber)' : pct > 50 ? 'var(--cyan)' : 'var(--teal)';
+    html += '<div class="card">';
+    html += '<label>Dose Range ('+r.unit+')</label>';
+    html += '<div class="range-bar"><div class="range-fill" style="width:'+Math.max(0,Math.min(pct,100))+'%;background:'+barColor+'"></div></div>';
+    html += '<div class="range-labels"><span>'+r.min+'</span><span style="color:'+barColor+';font-weight:700">'+formatNum(doseInRangeUnit)+'</span><span>'+r.max+'</span></div>';
+    if(pct > 100) html += '<div style="color:var(--rose);font-size:.62rem;font-weight:700;margin-top:4px">⚠ ABOVE MAX DOSE</div>';
+    html += '</div>';
+  }
+
+  document.getElementById('resultArea').innerHTML = html;
+}
+
+function renderReverseResult(rate, mgPerHr, wt, conc, factor){
+  var html = '<div class="card" style="margin-top:0">';
+  html += '<label>At '+rate+' mL/hr, the patient is receiving:</label>';
+
+  currentDrug.units.forEach(function(u){
+    var d = mgHrToDose(mgPerHr, u, wt, factor);
+    var isPerKg = u.indexOf('/kg/') >= 0;
+    if(isPerKg && (!wt || wt <= 0)){
+      html += '<div class="detail-row"><span class="detail-label">'+u+'</span><span class="detail-val" style="color:var(--tx2)">need weight</span></div>';
+    } else {
+      var chip = getChip(d, u, wt, factor);
+      html += '<div class="detail-row"><span class="detail-label">'+u+'</span><span class="detail-val" style="font-size:.9rem">'+formatNum(d)+' '+chip+'</span></div>';
+    }
+  });
+  html += '</div>';
+
+  // Range check
+  var r = currentDrug.range;
+  if(r){
+    var doseInRangeUnit = mgHrToDose(mgPerHr, r.unit, wt, factor);
+    var pct = r.max > r.min ? Math.min((doseInRangeUnit - r.min) / (r.max - r.min) * 100, 110) : 50;
+    var barColor = pct > 100 ? 'var(--rose)' : pct > 75 ? 'var(--amber)' : pct > 50 ? 'var(--cyan)' : 'var(--teal)';
+    html += '<div class="card">';
+    html += '<label>Dose Range ('+r.unit+')</label>';
+    html += '<div class="range-bar"><div class="range-fill" style="width:'+Math.max(0,Math.min(pct,100))+'%;background:'+barColor+'"></div></div>';
+    html += '<div class="range-labels"><span>'+r.min+'</span><span style="color:'+barColor+';font-weight:700">'+formatNum(doseInRangeUnit)+'</span><span>'+r.max+'</span></div>';
+    if(pct > 100) html += '<div style="color:var(--rose);font-size:.62rem;font-weight:700;margin-top:4px">⚠ ABOVE MAX DOSE</div>';
+    if(doseInRangeUnit < r.min) html += '<div style="color:var(--amber);font-size:.62rem;font-weight:700;margin-top:4px">⚠ BELOW THERAPEUTIC RANGE</div>';
+    html += '</div>';
+  }
+
+  document.getElementById('resultArea').innerHTML = html;
+}
+
+function getChip(dose, unit, wt, factor){
+  var r = currentDrug.range;
+  if(!r) return '';
+  var doseInRangeUnit = dose;
+  if(unit !== r.unit) doseInRangeUnit = mgHrToDose(doseToMgHr(dose, unit, wt, factor), r.unit, wt, factor);
+  var pct = r.max > r.min ? (doseInRangeUnit - r.min) / (r.max - r.min) * 100 : 50;
+  if(pct > 100) return '<span class="dose-chip chip-crit">HIGH</span>';
+  if(pct > 75) return '<span class="dose-chip chip-high">UPPER</span>';
+  if(pct > 25) return '<span class="dose-chip chip-mid">MID</span>';
+  if(doseInRangeUnit < r.min) return '<span class="dose-chip chip-crit">LOW</span>';
+  return '<span class="dose-chip chip-low">LOW</span>';
+}
+
+function formatNum(n){
+  if(n >= 100) return Math.round(n).toString();
+  if(n >= 10) return n.toFixed(1);
+  if(n >= 1) return n.toFixed(2);
+  if(n >= 0.1) return n.toFixed(3);
+  return n.toFixed(4);
+}
+
+// ══════════════════════════════════════════════════════════
+// MCFR PROTOCOL DISPLAY
+// ══════════════════════════════════════════════════════════
+function toggleProtocol(){
+  var p = document.getElementById('protocolPanel');
+  if(!p) return;
+  p.hidden = !p.hidden;
+  if(!p.hidden) renderProtocol();
+}
+
+function renderProtocol(){
+  var p = document.getElementById('protocolPanel');
+  if(!p || !currentDrug || !currentDrug.mcfr) return;
+  var m = currentDrug.mcfr;
+  p.innerHTML = '<div style="font-size:.68rem;font-weight:700;color:var(--amber);margin-bottom:6px">📋 MCFR Protocol — '+currentDrug.name+'</div>'
+    + '<div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap">'
+    + '<div style="flex:1;min-width:100px;padding:6px 10px;border-radius:6px;background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.3);text-align:center">'
+    + '<div style="font-size:.5rem;color:var(--teal);text-transform:uppercase;font-weight:700">Start Dose</div>'
+    + '<div style="font-family:var(--mono);font-size:.82rem;font-weight:900;color:var(--teal)">'+m.start+'</div>'
+    + '</div>'
+    + '<div style="flex:1;min-width:100px;padding:6px 10px;border-radius:6px;background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.3);text-align:center">'
+    + '<div style="font-size:.5rem;color:var(--rose);text-transform:uppercase;font-weight:700">Max Dose</div>'
+    + '<div style="font-family:var(--mono);font-size:.82rem;font-weight:900;color:var(--rose)">'+m.max+'</div>'
+    + '</div>'
+    + '</div>'
+    + '<div style="font-size:.6rem;color:var(--tx1);line-height:1.6">'+m.note+'</div>';
+}
+
+// ══════════════════════════════════════════════════════════
+// ACTIVE DRIPS LOG — FLIGHT INFUSION TRACKER
+// ══════════════════════════════════════════════════════════
+var _activeDrips = [];
+var _dripTimers = {};
+
+function parseBagVolume(label){
+  // Extract bag volume from concentration label like "4 mg / 250 mL"
+  var m = label.match(/\/\s*(\d+)\s*mL/i);
+  if(m) return parseInt(m[1]);
+  // Try "10 mg/mL" style (vial, assume 50 mL)
+  if(label.match(/mg\/mL/)) return 50;
+  return 250; // default
+}
+
+function setBagVolume(id){
+  var drip = _activeDrips.find(function(d){ return d.id === id; });
+  if(!drip) return;
+  var el = document.getElementById('bagVol_'+id);
+  if(el) { drip.bagVolume = parseFloat(el.value) || 250; drip.bagCustom = true; }
+  renderActiveDrips();
+}
+
+function getBagRemaining(drip){
+  var infused = getDripVolume(drip);
+  return Math.max(0, drip.bagVolume - infused);
+}
+
+function getTimeToEmpty(drip){
+  if(!drip.running || drip.rate <= 0) return null;
+  var remaining = getBagRemaining(drip);
+  if(remaining <= 0) return 0;
+  return remaining / drip.rate * 60; // minutes
+}
+
+function addActiveDrip(){
+  if(!currentDrug){ return; }
+  var conc = getConc();
+  if(!conc){ return; }
+  var wt = parseFloat(document.getElementById('wtKg').value) || 0;
+  var unit = document.getElementById('doseUnitSel').value;
+  var dose = parseFloat(document.getElementById('doseInput').value) || 0;
+  var rate = 0;
+
+  if(mode === 'forward' && dose > 0){
+    var mgHr = doseToMgHr(dose, unit, wt, conc.factor || 1);
+    rate = mgHr / conc.mgPerML;
+  } else if(mode === 'reverse'){
+    rate = parseFloat(document.getElementById('rateInput').value) || 0;
+    if(rate > 0){
+      var mgHr = rate * conc.mgPerML;
+      dose = mgHrToDose(mgHr, currentDrug.defaultUnit, wt, conc.factor || 1);
+      unit = currentDrug.defaultUnit;
+    }
+  }
+
+  if(rate <= 0){ return; }
+
+  var now = new Date();
+  // Flag controlled substances
+  var controlledDrugs = ['Fentanyl','Ketamine','Midazolam','Propofol'];
+  var isControlled = controlledDrugs.some(function(c){ return currentDrug.name.indexOf(c) >= 0; });
+
+  var drip = {
+    id: Date.now(),
+    name: currentDrug.name,
+    dose: dose,
+    unit: unit,
+    rate: rate,
+    conc: conc.label,
+    concMgPerML: conc.mgPerML,
+    wt: wt,
+    startTime: now,
+    stopTime: null,
+    running: true,
+    controlled: isControlled,
+    bagVolume: parseBagVolume(conc.label),
+    bagCustom: false
+  };
+
+  _activeDrips.push(drip);
+  startDripTimer(drip.id);
+  renderActiveDrips();
+}
+
+function startDripTimer(id){
+  _dripTimers[id] = setInterval(function(){ updateDripVolume(id); }, 5000);
+}
+
+function updateDripVolume(id){
+  renderActiveDrips();
+}
+
+function stopDrip(id){
+  var drip = _activeDrips.find(function(d){ return d.id === id; });
+  if(!drip || !drip.running) return;
+  drip.stopTime = new Date();
+  drip.running = false;
+  if(_dripTimers[id]){ clearInterval(_dripTimers[id]); delete _dripTimers[id]; }
+  renderActiveDrips();
+}
+
+function resumeDrip(id){
+  var drip = _activeDrips.find(function(d){ return d.id === id; });
+  if(!drip) return;
+  // Calculate elapsed before resume
+  if(drip.stopTime){
+    if(!drip.pausedMs) drip.pausedMs = 0;
+    drip.pausedMs += (drip.stopTime.getTime() - (drip.resumeTime || drip.startTime).getTime());
+  }
+  drip.resumeTime = new Date();
+  drip.stopTime = null;
+  drip.running = true;
+  startDripTimer(drip.id);
+  renderActiveDrips();
+}
+
+function removeDrip(id){
+  if(_dripTimers[id]){ clearInterval(_dripTimers[id]); delete _dripTimers[id]; }
+  _activeDrips = _activeDrips.filter(function(d){ return d.id !== id; });
+  renderActiveDrips();
+}
+
+function adjustStopTime(id){
+  var drip = _activeDrips.find(function(d){ return d.id === id; });
+  if(!drip || drip.running) return;
+  var el = document.getElementById('stopAdj_'+id);
+  if(!el) return;
+  var parts = el.value.split(':');
+  if(parts.length !== 2) return;
+  var h = parseInt(parts[0]), m = parseInt(parts[1]);
+  if(isNaN(h) || isNaN(m)) return;
+  var adjusted = new Date(drip.stopTime);
+  adjusted.setHours(h, m);
+  // Don't allow stop before start
+  if(adjusted < drip.startTime){ return; }
+  drip.stopTime = adjusted;
+  renderActiveDrips();
+}
+
+function getDripElapsed(drip){
+  var end = drip.running ? new Date() : (drip.stopTime || new Date());
+  var totalMs = end.getTime() - drip.startTime.getTime();
+  if(drip.pausedMs) totalMs -= drip.pausedMs;
+  if(!drip.running && drip.stopTime){
+    totalMs = drip.stopTime.getTime() - drip.startTime.getTime();
+    if(drip.pausedMs) totalMs -= drip.pausedMs;
+  }
+  return Math.max(0, totalMs);
+}
+
+function getDripVolume(drip){
+  var elapsedHrs = getDripElapsed(drip) / 3600000;
+  return drip.rate * elapsedHrs; // mL
+}
+
+function getDripDrugAmount(drip){
+  var vol = getDripVolume(drip);
+  return vol * drip.concMgPerML; // mg
+}
+
+function fmtTime(d){ return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
+function fmtDuration(ms){
+  var s = Math.floor(ms/1000);
+  var h = Math.floor(s/3600);
+  var m = Math.floor((s%3600)/60);
+  return h > 0 ? h+'h '+('0'+m).slice(-2)+'m' : m+'m';
+}
+
+function renderActiveDrips(){
+  var container = document.getElementById('activeDripsContainer');
+  var countEl = document.getElementById('activeDripCount');
+  var running = _activeDrips.filter(function(d){ return d.running; }).length;
+  countEl.textContent = running + ' running' + (_activeDrips.length > running ? ', '+(_activeDrips.length-running)+' stopped' : '');
+
+  if(!_activeDrips.length){
+    container.innerHTML = '<div style="text-align:center;font-size:.6rem;color:var(--tx2);padding:12px">No active drips — select a medication above and add it</div>';
+    document.getElementById('activeDripsSummary').hidden = true;
+    return;
+  }
+
+  var html = '';
+  _activeDrips.forEach(function(drip){
+    var elapsed = getDripElapsed(drip);
+    var vol = getDripVolume(drip);
+    var drugAmt = getDripDrugAmount(drip);
+    var statusColor = drip.running ? 'var(--teal)' : 'var(--tx2)';
+    var statusText = drip.running ? '● RUNNING' : '■ STOPPED';
+    var border = drip.running ? 'var(--teal)' : 'var(--bd)';
+
+    html += '<div style="border:1px solid '+border+';border-radius:10px;padding:10px 12px;margin-bottom:8px;background:var(--bg2)">';
+
+    // Header
+    html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">';
+    html += '<div style="display:flex;align-items:center;gap:6px"><span style="font-size:.7rem;font-weight:700;color:var(--tx0)">'+drip.name+'</span>';
+    if(drip.controlled) html += '<span style="font-size:.45rem;padding:2px 6px;border-radius:4px;background:rgba(251,191,36,.15);border:1px solid rgba(251,191,36,.4);color:var(--amber);font-weight:800;letter-spacing:.05em">CONTROLLED</span>';
+    html += '</div>';
+    html += '<span style="font-size:.5rem;font-weight:700;color:'+statusColor+'">'+statusText+'</span>';
+    html += '</div>';
+
+    // Info row
+    html += '<div style="display:flex;gap:12px;flex-wrap:wrap;font-size:.6rem;margin-bottom:6px">';
+    html += '<span style="color:var(--tx2)">Dose: <b style="color:var(--tx0)">'+formatNum(drip.dose)+' '+drip.unit+'</b></span>';
+    html += '<span style="color:var(--tx2)">Rate: <b style="color:var(--cyan)">'+drip.rate.toFixed(1)+' mL/hr</b></span>';
+    if(drip.wt) html += '<span style="color:var(--tx2)">Wt: <b style="color:var(--tx0)">'+drip.wt+' kg</b></span>';
+    html += '</div>';
+
+    // Times row — with editable stop time
+    html += '<div style="display:flex;gap:12px;flex-wrap:wrap;font-size:.58rem;color:var(--tx2);margin-bottom:6px;align-items:center">';
+    html += '<span>Start: <b style="color:var(--tx1)">'+fmtTime(drip.startTime)+'</b></span>';
+    if(drip.stopTime && !drip.running){
+      html += '<span>Stop: <input type="time" id="stopAdj_'+drip.id+'" value="'+fmtTime(drip.stopTime)+'" onchange="adjustStopTime('+drip.id+')" style="background:var(--bg3);border:1px solid var(--bd);border-radius:4px;color:var(--tx0);font-family:var(--mono);font-size:.6rem;padding:2px 4px;width:70px"></span>';
+    } else if(drip.stopTime){
+      html += '<span>Stop: <b style="color:var(--tx1)">'+fmtTime(drip.stopTime)+'</b></span>';
+    }
+    html += '<span>Elapsed: <b style="color:var(--tx1)">'+fmtDuration(elapsed)+'</b></span>';
+    html += '</div>';
+
+    // Volume infused — big display with mL and mg
+    html += '<div style="display:flex;gap:10px;align-items:stretch;margin-bottom:8px;flex-wrap:wrap">';
+    // mL box
+    html += '<div style="flex:1;min-width:80px;padding:6px 10px;border-radius:8px;background:var(--bg3);text-align:center">';
+    html += '<div style="font-size:.5rem;color:var(--tx2);text-transform:uppercase;letter-spacing:.06em">Volume</div>';
+    html += '<div style="font-family:var(--mono);font-size:1.2rem;font-weight:900;color:'+statusColor+'">'+vol.toFixed(1)+'</div>';
+    html += '<div style="font-size:.5rem;color:var(--tx2)">mL</div>';
+    html += '</div>';
+    // mg box (or mcg for fentanyl)
+    var isMcgDrug = drip.name.indexOf('Fentanyl') >= 0;
+    var drugDisplay = isMcgDrug ? (drugAmt * 1000).toFixed(1) : drugAmt.toFixed(2);
+    var drugUnitLabel = isMcgDrug ? 'mcg' : 'mg';
+    var drugBoxBorder = drip.controlled ? 'rgba(251,191,36,.4)' : 'var(--bd)';
+    var drugBoxBg = drip.controlled ? 'rgba(251,191,36,.06)' : 'var(--bg3)';
+    html += '<div style="flex:1;min-width:80px;padding:6px 10px;border-radius:8px;background:'+drugBoxBg+';border:1px solid '+drugBoxBorder+';text-align:center">';
+    html += '<div style="font-size:.5rem;color:'+(drip.controlled?'var(--amber)':'var(--tx2)')+';text-transform:uppercase;letter-spacing:.06em;font-weight:'+(drip.controlled?'800':'600')+'">'+(drip.controlled?'⚠ DRUG GIVEN':'Drug Given')+'</div>';
+    html += '<div style="font-family:var(--mono);font-size:1.2rem;font-weight:900;color:'+(drip.controlled?'var(--amber)':statusColor)+'">'+drugDisplay+'</div>';
+    html += '<div style="font-size:.5rem;color:var(--tx2)">'+drugUnitLabel+'</div>';
+    html += '</div>';
+    html += '</div>';
+
+    // Bag remaining
+    var bagRem = getBagRemaining(drip);
+    var bagPct = drip.bagVolume > 0 ? (bagRem / drip.bagVolume * 100) : 100;
+    var tte = getTimeToEmpty(drip);
+    var tteStr = '';
+    if(tte !== null){
+      if(tte <= 0) tteStr = 'EMPTY';
+      else if(tte < 60) tteStr = Math.round(tte) + ' min';
+      else tteStr = Math.floor(tte/60) + 'h ' + ('0'+Math.round(tte%60)).slice(-2) + 'm';
+    }
+    var bagColor = bagPct <= 10 ? 'var(--rose)' : bagPct <= 25 ? 'var(--amber)' : 'var(--cyan)';
+    var bagAlert = bagPct <= 10 ? '🚨 CHANGE BAG NOW' : bagPct <= 25 ? '⚠ BAG LOW' : '';
+
+    html += '<div style="margin-bottom:8px;padding:6px 10px;border-radius:8px;background:var(--bg3);border:1px solid '+(bagPct<=25?bagColor:'var(--bd)')+'">';
+    html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">';
+    html += '<div style="display:flex;align-items:center;gap:6px">';
+    html += '<span style="font-size:.55rem;color:var(--tx2);text-transform:uppercase;font-weight:700">Bag Remaining</span>';
+    html += '<input type="number" id="bagVol_'+drip.id+'" value="'+drip.bagVolume+'" min="10" max="2000" step="10" onchange="setBagVolume('+drip.id+')" style="width:55px;padding:2px 4px;border-radius:4px;border:1px solid var(--bd);background:var(--bg2);color:var(--tx2);font-family:var(--mono);font-size:.55rem;text-align:center"> <span style="font-size:.5rem;color:var(--tx2)">mL bag</span>';
+    html += '</div>';
+    if(tteStr) html += '<span style="font-family:var(--mono);font-size:.6rem;font-weight:700;color:'+bagColor+'">'+tteStr+(tte>0?' left':'')+'</span>';
+    html += '</div>';
+    // Progress bar
+    html += '<div style="height:8px;border-radius:4px;background:var(--bg2);overflow:hidden">';
+    html += '<div style="width:'+Math.max(0,Math.min(bagPct,100))+'%;height:100%;border-radius:4px;background:'+bagColor+';transition:width .5s"></div>';
+    html += '</div>';
+    html += '<div style="display:flex;justify-content:space-between;margin-top:2px">';
+    html += '<span style="font-family:var(--mono);font-size:.7rem;font-weight:900;color:'+bagColor+'">'+bagRem.toFixed(0)+' mL</span>';
+    if(bagAlert) html += '<span style="font-size:.55rem;font-weight:800;color:'+bagColor+'">'+bagAlert+'</span>';
+    html += '</div>';
+    html += '</div>';
+
+    // Buttons
+    html += '<div style="display:flex;gap:6px">';
+    if(drip.running){
+      html += '<button onclick="stopDrip('+drip.id+')" style="flex:1;padding:5px;border-radius:6px;border:1px solid rgba(248,113,113,.3);background:rgba(248,113,113,.08);color:var(--rose);font-size:.6rem;font-weight:700;cursor:pointer">■ Stop</button>';
+    } else {
+      html += '<button onclick="resumeDrip('+drip.id+')" style="flex:1;padding:5px;border-radius:6px;border:1px solid rgba(52,211,153,.3);background:rgba(52,211,153,.08);color:var(--teal);font-size:.6rem;font-weight:700;cursor:pointer">▶ Resume</button>';
+    }
+    html += '<button onclick="removeDrip('+drip.id+')" style="padding:5px 10px;border-radius:6px;border:1px solid var(--bd);background:var(--bg3);color:var(--tx2);font-size:.6rem;cursor:pointer">✕</button>';
+    html += '</div>';
+
+    html += '</div>';
+  });
+
+  container.innerHTML = html;
+
+  // Build summary
+  if(_activeDrips.length > 0){
+    document.getElementById('activeDripsSummary').hidden = false;
+    var oca = (document.getElementById('ocaNumber') || {}).value || '';
+    var summary = '';
+    if(oca) summary += 'OCA: '+oca+'\n\n';
+    _activeDrips.forEach(function(drip){
+      var elapsed = getDripElapsed(drip);
+      var vol = getDripVolume(drip);
+      var drugAmt = getDripDrugAmount(drip);
+      var status = drip.running ? 'RUNNING' : 'STOPPED '+fmtTime(drip.stopTime);
+      var isMcg = drip.name.indexOf('Fentanyl') >= 0;
+      var amtStr = isMcg ? (drugAmt*1000).toFixed(1)+' mcg' : drugAmt.toFixed(2)+' mg';
+      summary += drip.name + (drip.controlled ? ' [CONTROLLED]' : '') + '\n';
+      summary += '  '+formatNum(drip.dose)+' '+drip.unit+' @ '+drip.rate.toFixed(1)+' mL/hr\n';
+      summary += '  Started '+fmtTime(drip.startTime);
+      if(drip.stopTime && !drip.running) summary += ' | Stopped '+fmtTime(drip.stopTime);
+      summary += ' | '+fmtDuration(elapsed)+' elapsed\n';
+      var bagRem = getBagRemaining(drip);
+      summary += '  Total infused: '+vol.toFixed(1)+' mL | Drug given: '+amtStr+'\n';
+      summary += '  Bag: '+bagRem.toFixed(0)+' mL remaining of '+drip.bagVolume+' mL\n';
+      summary += '  Status: '+status+'\n\n';
+    });
+    document.getElementById('summaryContent').textContent = summary;
+  }
+}
+
+function copySummary(){
+  var text = document.getElementById('summaryContent').textContent;
+  try {
+    navigator.clipboard.writeText(text);
+  } catch(e) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  }
+}
+
+function toggleChart(){
+  var area = document.getElementById('chartArea');
+  if(area.innerHTML){ area.innerHTML=''; return; }
+  if(!currentDrug) return;
+  var conc = getConc();
+  if(!conc){ area.innerHTML='<div class="card" style="color:var(--amber);font-size:.7rem">Select a concentration first</div>'; return; }
+  buildChart(conc);
+}
+
+function buildChart(conc){
+  var area = document.getElementById('chartArea');
+  var d = currentDrug;
+  var r = d.range;
+  if(!r){ area.innerHTML='<div class="card" style="color:var(--tx2);font-size:.7rem">No dose range defined for this drug</div>'; return; }
+
+  var currentWt = parseFloat(document.getElementById('wtKg').value) || 0;
+  var isWtBased = r.unit.indexOf('/kg/') >= 0 || r.unit.indexOf('/kg/') >= 0;
+  var isPerMin = r.unit.indexOf('/min') >= 0;
+  var isPerHr = r.unit.indexOf('/hr') >= 0;
+  var factor = conc.factor || 1;
+
+  // Build dose steps
+  var steps = [];
+  var range = r.max - r.min;
+  var numSteps;
+
+  if(range <= 1) numSteps = 10;
+  else if(range <= 5) numSteps = 10;
+  else if(range <= 20) numSteps = 10;
+  else if(range <= 100) numSteps = 10;
+  else numSteps = 10;
+
+  var stepSize = range / numSteps;
+  // Round step to nice number
+  if(stepSize >= 10) stepSize = Math.round(stepSize / 5) * 5;
+  else if(stepSize >= 1) stepSize = Math.round(stepSize * 2) / 2;
+  else if(stepSize >= 0.1) stepSize = Math.round(stepSize * 20) / 20;
+  else stepSize = parseFloat(stepSize.toPrecision(2));
+  if(stepSize <= 0) stepSize = range / 10;
+
+  for(var v = r.min; v <= r.max * 1.001; v += stepSize){
+    steps.push(parseFloat(v.toPrecision(4)));
+  }
+  // Ensure max is included
+  if(steps[steps.length-1] < r.max) steps.push(r.max);
+
+  if(isWtBased){
+    // Weight-based chart: columns are weights, rows are doses
+    var weights = [40,50,60,70,80,90,100,110,120];
+
+    var html = '<div class="card" style="overflow-x:auto">';
+    html += '<div class="chart-header">';
+    html += '<div class="chart-title">📊 '+d.name+' — mL/hr by Weight</div>';
+    html += '</div>';
+    html += '<div style="font-size:.55rem;color:var(--tx2);margin-bottom:6px"><b>Concentration:</b> '+conc.label+'</div>';
+
+    // Legend
+    html += '<div class="chart-legend" style="margin-bottom:6px">';
+    html += '<span><span class="legend-dot" style="background:var(--teal)"></span> Therapeutic</span>';
+    html += '<span><span class="legend-dot" style="background:var(--amber)"></span> Upper range</span>';
+    html += '<span><span class="legend-dot" style="background:var(--rose)"></span> Above max</span>';
+    if(currentWt) html += '<span><span class="legend-dot" style="background:var(--cyan)"></span> Current ('+currentWt+' kg)</span>';
+    html += '</div>';
+
+    html += '<table class="drip-table"><thead><tr><th>'+r.unit+'</th>';
+    weights.forEach(function(w){
+      var isCur = currentWt && Math.abs(w - currentWt) < 5;
+      html += '<th'+(isCur?' class="current-wt"':'')+'>'+w+'<br>kg</th>';
+    });
+
+    // Add mcg/min or mg/hr column showing flat-rate equivalent at current weight
+    html += '<th style="border-left:2px solid var(--cyan)">dose/min<br>@ '+( currentWt||70)+'kg</th>';
+    html += '</tr></thead><tbody>';
+
+    steps.forEach(function(dose){
+      var isMax = Math.abs(dose - r.max) < stepSize * 0.01;
+      html += '<tr'+(isMax?' class="max-row"':'')+'>';
+      html += '<td style="font-weight:700;white-space:nowrap">'+formatNum(dose)+'</td>';
+
+      weights.forEach(function(w){
+        var mgHr = doseToMgHr(dose, r.unit, w, factor);
+        var mlHr = mgHr / conc.mgPerML;
+        var isCur = currentWt && Math.abs(w - currentWt) < 5;
+        var cls = '';
+        if(dose > r.max) cls = 'above-max';
+        else if(dose > r.max * 0.75) cls = 'at-high';
+        if(isCur) cls += ' current-wt';
+        html += '<td class="'+cls.trim()+'">'+mlHr.toFixed(1)+'</td>';
+      });
+
+      // Flat rate column
+      var refWt = currentWt || 70;
+      var flatMgHr = doseToMgHr(dose, r.unit, refWt, factor);
+      if(r.unit.indexOf('mcg') >= 0){
+        html += '<td style="border-left:2px solid var(--cyan);color:var(--tx2)">'+formatNum(flatMgHr*1000/60)+' mcg/min</td>';
+      } else {
+        html += '<td style="border-left:2px solid var(--cyan);color:var(--tx2)">'+formatNum(flatMgHr)+' mg/hr</td>';
+      }
+      html += '</tr>';
+    });
+
+    html += '</tbody></table></div>';
+    area.innerHTML = html;
+
+  } else {
+    // Non-weight-based: single column showing mL/hr for each dose
+    var html = '<div class="card">';
+    html += '<div class="chart-header">';
+    html += '<div class="chart-title">📊 '+d.name+' — Drip Rate Chart</div>';
+    html += '</div>';
+    html += '<div style="font-size:.55rem;color:var(--tx2);margin-bottom:6px"><b>Concentration:</b> '+conc.label+'</div>';
+
+    html += '<div class="chart-legend" style="margin-bottom:6px">';
+    html += '<span><span class="legend-dot" style="background:var(--teal)"></span> Therapeutic</span>';
+    html += '<span><span class="legend-dot" style="background:var(--amber)"></span> Upper range</span>';
+    html += '<span><span class="legend-dot" style="background:var(--rose)"></span> Above max</span>';
+    html += '</div>';
+
+    html += '<table class="drip-table"><thead><tr>';
+    html += '<th>'+r.unit+'</th><th>mL/hr</th><th>mL/min</th>';
+
+    // Add secondary unit if available
+    if(d.units.length > 1){
+      var altUnit = d.units.find(function(u){ return u !== r.unit });
+      if(altUnit) html += '<th>'+altUnit+'</th>';
+    }
+    html += '<th>Range</th>';
+    html += '</tr></thead><tbody>';
+
+    steps.forEach(function(dose){
+      var isMax = Math.abs(dose - r.max) < stepSize * 0.01;
+      var mgHr = doseToMgHr(dose, r.unit, 0, factor);
+      var mlHr = mgHr / conc.mgPerML;
+      var pct = r.max > r.min ? (dose - r.min) / (r.max - r.min) * 100 : 50;
+      var cls = '';
+      if(dose > r.max) cls = 'above-max';
+      else if(pct > 75) cls = 'at-high';
+
+      html += '<tr'+(isMax?' class="max-row"':'')+'>';
+      html += '<td style="font-weight:700">'+formatNum(dose)+'</td>';
+      html += '<td class="'+cls+'">'+mlHr.toFixed(1)+'</td>';
+      html += '<td class="'+cls+'" style="color:var(--tx2)">'+(mlHr/60).toFixed(2)+'</td>';
+
+      if(d.units.length > 1){
+        var altUnit = d.units.find(function(u){ return u !== r.unit });
+        if(altUnit){
+          var altDose = mgHrToDose(mgHr, altUnit, currentWt||70, factor);
+          html += '<td style="color:var(--tx2)">'+formatNum(altDose)+'</td>';
+        }
+      }
+
+      var chip = pct > 100 ? '<span class="dose-chip chip-crit">ABOVE MAX</span>'
+        : pct > 75 ? '<span class="dose-chip chip-high">UPPER</span>'
+        : pct > 50 ? '<span class="dose-chip chip-mid">MID</span>'
+        : '<span class="dose-chip chip-low">LOW</span>';
+      html += '<td>'+chip+'</td>';
+      html += '</tr>';
+    });
+
+    html += '</tbody></table></div>';
+    area.innerHTML = html;
+  }
+}
+
+init();
+</script>
